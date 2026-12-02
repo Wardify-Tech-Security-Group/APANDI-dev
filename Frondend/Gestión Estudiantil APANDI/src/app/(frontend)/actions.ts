@@ -4,6 +4,8 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 import { clearAppSession, getCurrentUser, setAppSession } from '@/lib/app-auth'
 import { formatRut, isValidRut } from '@/lib/rut'
+import crypto from 'crypto'
+import { headers } from 'next/headers'
 
 type Result<T = undefined> =
   | { ok: true; data?: T }
@@ -89,7 +91,40 @@ export async function loginAction(input: {
     if (!result.token || !result.user || result.user.active === false)
       return { ok: false, error: 'La cuenta está inactiva.' }
     await setAppSession(result.token, result.exp)
-    return { ok: true }
+
+    const reqHeaders = await headers()
+    const userAgent = reqHeaders.get('user-agent') || 'Browser'
+    const ip = reqHeaders.get('x-forwarded-for')?.split(',')[0].trim() || reqHeaders.get('x-real-ip') || '127.0.0.1'
+
+    await payload.create({
+      collection: 'audit-logs',
+      data: {
+        action: 'inicio-sesion',
+        entity: 'users',
+        entityId: String(result.user.id),
+        actor: result.user.id,
+        details: {
+          userAgent,
+          ip,
+          fecha: new Date().toISOString(),
+        },
+      },
+      overrideAccess: true,
+    })
+
+    return {
+      ok: true,
+      data: {
+        user: {
+          id: String(result.user.id),
+          name: result.user.name,
+          username: result.user.username,
+          email: result.user.email,
+          role: result.user.role,
+          debe_cambiar_clave: Boolean((result.user as any).debe_cambiar_clave),
+        },
+      } as any,
+    }
   } catch {
     return { ok: false, error: 'Credenciales incorrectas o cuenta temporalmente bloqueada.' }
   }
@@ -355,6 +390,160 @@ export async function createUserAction(input: {
     return {
       ok: false,
       error: 'No fue posible crear la cuenta. El usuario o correo puede estar en uso.',
+    }
+  }
+}
+
+export async function changePasswordAction(input: {
+  currentPassword?: string
+  newPassword: string
+  confirmPassword: string
+}): Promise<Result> {
+  try {
+    const user = await requireUser()
+    const currentPassword = text(input.currentPassword)
+    const newPassword = text(input.newPassword)
+    const confirmPassword = text(input.confirmPassword)
+
+    if (!newPassword || !confirmPassword) {
+      return { ok: false, error: 'Debe ingresar la nueva contraseña y su confirmación.' }
+    }
+
+    if (newPassword.length < 8) {
+      return { ok: false, error: 'La nueva contraseña debe tener al menos 8 caracteres.' }
+    }
+
+    if (newPassword !== confirmPassword) {
+      return { ok: false, error: 'La confirmación de la contraseña no coincide.' }
+    }
+
+    const payload = await getPayload({ config })
+
+    if (currentPassword) {
+      try {
+        await payload.login({
+          collection: 'users',
+          data: { email: user.email, password: currentPassword },
+        })
+      } catch {
+        return { ok: false, error: 'La contraseña actual ingresada es incorrecta.' }
+      }
+    }
+
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        password: newPassword,
+        debe_cambiar_clave: false,
+      } as any,
+      overrideAccess: true,
+    })
+
+    await audit('cambio-contraseña', 'users', user.id, {
+      debe_cambiar_clave: false,
+    })
+
+    return { ok: true }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'No fue posible cambiar la contraseña.',
+    }
+  }
+}
+
+export async function changePinAction(input: {
+  currentPassword: string
+  pin: string
+}): Promise<Result> {
+  try {
+    const user = await requireUser()
+    const currentPassword = text(input.currentPassword)
+    const pin = text(input.pin)
+
+    if (!currentPassword) {
+      return { ok: false, error: 'Debe ingresar su contraseña actual para confirmar el PIN.' }
+    }
+
+    if (!/^\d{6}$/.test(pin)) {
+      return { ok: false, error: 'El PIN de seguridad debe contener estrictamente 6 dígitos numéricos.' }
+    }
+
+    const payload = await getPayload({ config })
+
+    try {
+      await payload.login({
+        collection: 'users',
+        data: { email: user.email, password: currentPassword },
+      })
+    } catch {
+      return { ok: false, error: 'La contraseña actual ingresada es incorrecta.' }
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex')
+    const hash = crypto.scryptSync(pin, salt, 64).toString('hex')
+    const pinHash = `${salt}:${hash}`
+
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        pin_hash: pinHash,
+      } as any,
+      overrideAccess: true,
+    })
+
+    await audit('actualizar-pin', 'users', user.id)
+
+    return { ok: true }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'No fue posible actualizar el PIN.',
+    }
+  }
+}
+
+export type SessionHistoryItem = {
+  id: string
+  fecha: string
+  ip: string
+  dispositivo: string
+  accion: string
+}
+
+export async function getSessionHistoryAction(): Promise<Result<SessionHistoryItem[]>> {
+  try {
+    const user = await requireUser()
+    const payload = await getPayload({ config })
+
+    const logs = await payload.find({
+      collection: 'audit-logs',
+      where: {
+        actor: { equals: user.id },
+      },
+      sort: '-createdAt',
+      limit: 10,
+      overrideAccess: true,
+    })
+
+    const items: SessionHistoryItem[] = logs.docs.map((doc: any) => {
+      const details = (doc.details as Record<string, any>) || {}
+      return {
+        id: String(doc.id),
+        fecha: doc.createdAt || details.fecha || new Date().toISOString(),
+        ip: details.ip || '127.0.0.1',
+        dispositivo: details.userAgent || 'Navegador Web',
+        accion: doc.action === 'inicio-sesion' ? 'Inicio de sesión' : doc.action,
+      }
+    })
+
+    return { ok: true, data: items }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'No fue posible obtener el historial de sesiones.',
     }
   }
 }

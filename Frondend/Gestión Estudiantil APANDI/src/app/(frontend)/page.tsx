@@ -55,6 +55,7 @@ export default async function HomePage() {
           username: user.username,
           email: user.email,
           role: user.role,
+          debe_cambiar_clave: Boolean((user as any).debe_cambiar_clave),
         },
         students: students.docs,
         documents: documents.docs,
