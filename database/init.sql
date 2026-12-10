@@ -537,7 +537,8 @@ INSERT INTO apx_sec_cuentas_acceso (
     password_hash,
     pin_firma_hash,
     especialidad,
-    horas_contrato
+    horas_contrato,
+    debe_cambiar_clave
 )
 VALUES
     (
@@ -551,7 +552,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Ingeniero en Informática / Encargado SIGE',
-        44
+        44,
+        0
     ),
     (
         2,
@@ -564,7 +566,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Directora / Jefa Unidad Técnico-Pedagógica',
-        44
+        44,
+        0
     ),
     (
         3,
@@ -577,7 +580,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Educadora Diferencial Mención DI y Retos Múltiples',
-        40
+        40,
+        0
     ),
     (
         4,
@@ -590,7 +594,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Maestro Sastre Industrial / Monitor Vocacional',
-        38
+        38,
+        0
     ),
     (
         5,
@@ -603,7 +608,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Psicóloga Educacional / Coordinadora PIE y PAEC',
-        44
+        44,
+        0
     ),
     (
         6,
@@ -616,6 +622,7 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         NULL,
         'Apoderada Titular',
+        0,
         0
     ),
     (
@@ -629,7 +636,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Terapeuta Ocupacional Especialista en Integración Sensorial',
-        36
+        36,
+        0
     ),
     (
         8,
@@ -642,7 +650,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Sostenedor / Representante Legal Institucional',
-        44
+        44,
+        0
     ),
     (
         9,
@@ -655,7 +664,8 @@ VALUES
         '$2y$12$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2',
         '$2y$12$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO',
         'Trabajadora Social / Encargada de Convivencia Escolar',
-        44
+        44,
+        0
     );
 
 INSERT INTO apx_acad_unidades_laborales (

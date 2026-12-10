@@ -166,6 +166,13 @@ function ensureSecurityColumns(PDO $pdo): void {
                 ADD COLUMN bloqueado_hasta TIMESTAMP NULL DEFAULT NULL COMMENT 'Timestamp de bloqueo temporal tras 5 intentos fallidos (15 min)'
             ");
         }
+        $colClave = $pdo->query("SHOW COLUMNS FROM apx_sec_cuentas_acceso LIKE 'debe_cambiar_clave'")->fetch();
+        if (!$colClave) {
+            $pdo->exec("
+                ALTER TABLE apx_sec_cuentas_acceso
+                ADD COLUMN debe_cambiar_clave TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = cambio obligatorio de clave, 0 = clave actualizada'
+            ");
+        }
     } catch (Throwable $e) {
         // Ignorar si ya existen las columnas o el entorno es de solo lectura
     }
@@ -177,9 +184,9 @@ function ensureSecurityColumns(PDO $pdo): void {
             (8, 'CONVIVENCIA', 'Encargado/a de Convivencia Escolar', 'Gestión de protocolos PAEC, atención de alertas SOS, bitácora DEC, mediación escolar y retención por inasistencia', '{\"rrhh\": \"rw\", \"estudiantes\": \"r\", \"pedagogico\": \"r\", \"clinico\": \"none\", \"paec\": \"rw\", \"convivencia\": \"rw\"}')
         ");
         $pdo->exec("
-            INSERT IGNORE INTO apx_sec_cuentas_acceso (id_usuario, id_rol, rut, nombres, apellidos, email, telefono, password_hash, pin_firma_hash, especialidad, horas_contrato) VALUES
-            (8, 7, '10.234.567-8', 'Hernán Patricio', 'Valdivia Montes', 'sostenedor@apandi.cl', '+56 9 8000 1122', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Sostenedor / Representante Legal Institucional', 44),
-            (9, 8, '16.890.123-4', 'Javiera Paz', 'Morales Araya', 'convivencia@apandi.cl', '+56 9 8999 0011', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Trabajadora Social / Encargada de Convivencia Escolar', 44)
+            INSERT IGNORE INTO apx_sec_cuentas_acceso (id_usuario, id_rol, rut, nombres, apellidos, email, telefono, password_hash, pin_firma_hash, especialidad, horas_contrato, debe_cambiar_clave) VALUES
+            (8, 7, '10.234.567-8', 'Hernán Patricio', 'Valdivia Montes', 'sostenedor@apandi.cl', '+56 9 8000 1122', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Sostenedor / Representante Legal Institucional', 44, 0),
+            (9, 8, '16.890.123-4', 'Javiera Paz', 'Morales Araya', 'convivencia@apandi.cl', '+56 9 8999 0011', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Trabajadora Social / Encargada de Convivencia Escolar', 44, 0)
         ");
     } catch (Throwable $e) {
         // Ignorar si ya existen los perfiles
@@ -2108,8 +2115,8 @@ if ($route === 'usuarios' && $method === 'POST') {
         $pinHash = password_hash('849206', PASSWORD_BCRYPT, ['cost' => 12]);
 
         $stmtIns = $pdo->prepare("
-            INSERT INTO apx_sec_cuentas_acceso (id_rol, rut, nombres, apellidos, email, password_hash, pin_firma_hash, especialidad, horas_contrato, activo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 40, 1)
+            INSERT INTO apx_sec_cuentas_acceso (id_rol, rut, nombres, apellidos, email, password_hash, pin_firma_hash, especialidad, horas_contrato, activo, debe_cambiar_clave)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 40, 1, 1)
         ");
         $stmtIns->execute([$idRol, $rut, $nombres, $apellidos, $email, $passHash, $pinHash, $especialidad]);
         $newUid = (int)$pdo->lastInsertId();
