@@ -387,7 +387,7 @@ class SgiApandiApplication {
     document
       .getElementById('btnOpenCreateUserModal')
       ?.classList.toggle('hidden', !cfg.canManageUsers);
-    document.getElementById('settingsPinCard')?.classList.toggle('hidden', !cfg.hasPin);
+    document.getElementById('secTabPin')?.classList.toggle('hidden', !cfg.hasPin);
   }
 
   initEventListeners() {
@@ -451,6 +451,15 @@ class SgiApandiApplication {
     document.getElementById('changePinForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       await this.submitChangePin();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const modal = document.getElementById('securityModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      e.preventDefault();
+      // Con cambio de clave obligatorio el modal no se puede cerrar con Esc
+      if (!this.mustChangePassword()) this.closeSecurityModal();
     });
 
     document.addEventListener('click', (e) => {
@@ -865,6 +874,7 @@ class SgiApandiApplication {
   }
 
   logout() {
+    this.closeSecurityModal(true);
     localStorage.removeItem('apandi_token');
     localStorage.removeItem('apandi_user');
     this.api.token = null;
@@ -877,6 +887,10 @@ class SgiApandiApplication {
       document.getElementById('loginScreen')?.classList.remove('hidden');
       return;
     }
+
+    // Estado de seguridad vigente en servidor (el valor guardado en localStorage puede estar desactualizado)
+    const sessionAlive = await this.syncSecurityState();
+    if (!sessionAlive) return;
 
     document.getElementById('loginScreen')?.classList.add('hidden');
 
@@ -904,6 +918,13 @@ class SgiApandiApplication {
     }
 
     this.applyRolePermissionsUI();
+
+    // Bloqueo forzado: sin cambio de clave no se cargan datos ni se habilita la navegación
+    if (this.mustChangePassword()) {
+      this.openSecurityModal('password');
+      return;
+    }
+    this.closeSecurityModal(true);
 
     await this.loadStudentsAndWorkshops();
 
@@ -945,6 +966,10 @@ class SgiApandiApplication {
   // ===========================================================================
 
   switchTab(tabId) {
+    if (this.mustChangePassword()) {
+      this.openSecurityModal('password');
+      return;
+    }
     const cfg = this.getRoleConfig();
     if (!this.canAccessTab(tabId)) {
       this.showToast(
@@ -2727,82 +2752,92 @@ class SgiApandiApplication {
       if (weeksBox && semActivo && semActivo.semanas) {
         weeksBox.innerHTML = semActivo.semanas
           .map(
-            (c) => `
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                <div>
-                  <span class="text-[10px] font-bold uppercase text-teal-700">${c.taller_nombre} | ${c.fecha_clase}</span>
-                  <h4 class="font-extrabold text-slate-900 text-sm">${c.unidad_tematica}</h4>
-                </div>
-                <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-emerald-300">
-                  ${SVG_ICONS.check}
-                  <span>${c.estado_firma || 'Firmado electrónicamente con PIN'}</span>
-                </span>
-              </div>
-              <p class="text-slate-700 font-semibold">${c.objetivo_aprendizaje}</p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
-                  <strong class="flex items-center gap-1.5 mb-1">${SVG_ICONS.dotGreen} Estrategia Diversificada GRUPO A (Más Funcional):</strong>
-                  <p>${c.actividad_grupo_a}</p>
-                </div>
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
-                  <strong class="flex items-center gap-1.5 mb-1">${SVG_ICONS.dotAmber} Estrategia Diversificada GRUPO B (Mayor Apoyo):</strong>
-                  <p>${c.actividad_grupo_b}</p>
-                </div>
-              </div>
-              <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-                <span><strong>Recursos DUA:</strong> ${c.recursos_dua || 'Apoyos visuales ARASAAC'}</span>
-                <span><strong>Docente Firmante:</strong> ${c.docente_nombre}</span>
-              </div>
-            </div>
-          `
+            (w) => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
+            <span class="font-extrabold text-slate-800">${w.etiqueta}</span>
+            <span class="font-mono text-[10px] text-slate-500">${w.fecha_inicio} al ${w.fecha_termino}</span>
+          </div>
+        `
           )
           .join('');
       }
 
-      const attBox = document.getElementById('attendanceStudentList');
-      if (attBox) {
-        attBox.innerHTML = this.students
-          .map((s) => {
-            const reg = (data.asistencias || []).find(
-              (a) => Number(a.id_estudiante) === Number(s.id_estudiante)
-            );
-            const estado = reg ? reg.estado : 'PRESENTE';
-            const badgeColor =
-              estado === 'PRESENTE'
-                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                : estado === 'AUSENTE'
-                ? 'bg-red-100 text-red-800 border-red-300'
-                : 'bg-amber-100 text-amber-800 border-amber-300';
+      this.populatePidWeekSelectors(semActivo?.semanas || []);
+    } catch (err) {
+      console.warn('Error cargando semestres:', err.message);
+    }
+  }
 
-            return `
-              <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
-                <div class="flex items-center gap-3">
-                  <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${badgeColor}">${estado}</span>
-                  <div>
-                    <div class="font-extrabold text-slate-900 text-sm">${s.fullName}</div>
-                    <div class="text-[11px] text-slate-500">${s.workshop} | <strong>${
-              s.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Más Funcional)' : 'Grupo B (Mayor Apoyo)'
-            }</strong></div>
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                  <button onclick="window.app.saveStudentAttendance(${s.id_estudiante}, ${s.id_taller || 1}, 'PRESENTE')"
-                    class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg transition">
-                    ${SVG_ICONS.check}
-                    <span>Presente</span>
-                  </button>
-                  <button onclick="window.app.saveStudentAttendance(${s.id_estudiante}, ${s.id_taller || 1}, 'AUSENTE')"
-                    class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-lg transition">
-                    ${SVG_ICONS.close}
-                    <span>Ausente (Alerta UTP)</span>
-                  </button>
-                  <button onclick="window.app.saveStudentAttendance(${s.id_estudiante}, ${s.id_taller || 1}, 'ATRASO')"
-                    class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-lg transition">
-                    ${SVG_ICONS.clock}
-                    <span>Atraso</span>
-                  </button>
-                </div>
+  populatePidWeekSelectors(semanas) {
+    const selPidSem = document.getElementById('pidSemana');
+    const selFilterSem = document.getElementById('pidFilterSemana');
+    if (!semanas || semanas.length === 0) return;
+
+    const optionsHtml = semanas
+      .map((w) => `<option value="${w.numero_semana}">Semana ${w.numero_semana} (${w.fecha_inicio} al ${w.fecha_termino})</option>`)
+      .join('');
+
+    if (selPidSem) {
+      selPidSem.innerHTML = optionsHtml;
+    }
+    if (selFilterSem) {
+      selFilterSem.innerHTML = '<option value="">Todas las semanas</option>' + optionsHtml;
+    }
+  }
+
+  async saveSemestersConfig() {
+    try {
+      const s1Ini = document.getElementById('sem1Inicio')?.value;
+      const s1Fin = document.getElementById('sem1Termino')?.value;
+      const s1Act = document.getElementById('sem1Activo')?.checked ? 1 : 0;
+
+      const s2Ini = document.getElementById('sem2Inicio')?.value;
+      const s2Fin = document.getElementById('sem2Termino')?.value;
+      const s2Act = document.getElementById('sem2Activo')?.checked ? 1 : 0;
+
+      const res = await this.api.request('pedagogico/semestres', {
+        method: 'POST',
+        body: {
+          anio_escolar: 2026,
+          semestres: [
+            { numero_semestre: 1, nombre: 'Primer Semestre 2026', fecha_inicio: s1Ini, fecha_termino: s1Fin, activo: s1Act },
+            { numero_semestre: 2, nombre: 'Segundo Semestre 2026', fecha_inicio: s2Ini, fecha_termino: s2Fin, activo: s2Act }
+          ]
+        }
+      });
+
+      this.showToast(`✅ ${res.mensaje}`);
+      await this.loadSemestersConfig();
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  }
+
+  async loadBlocksConfig() {
+    try {
+      const res = await this.api.request('pedagogico/bloques');
+      if (!res.ok) return;
+      this.bloques = res.bloques || [];
+
+      const listContainer = document.getElementById('blocksListContainer');
+      const diasNombres = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+
+      if (listContainer) {
+        listContainer.innerHTML = this.bloques
+          .map(
+            (b) => `
+          <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-100 text-blue-900 border border-blue-200">
+                  ${diasNombres[b.dia_semana] || 'Día ' + b.dia_semana} • ${b.hora_inicio.substring(0, 5)} - ${b.hora_fin.substring(0, 5)}
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                  ⏱️ ${b.duracion_minutos || 90} min
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-700">
+                  👥 ${b.total_estudiantes || 0} estudiantes
+                </span>
               </div>
               <h4 class="font-extrabold text-slate-900 text-xs mt-1">${b.bloque_nombre}</h4>
               <p class="text-[11px] text-slate-500">${b.taller_nombre} • Docente: ${b.docente_nombre}</p>
@@ -3926,55 +3961,220 @@ class SgiApandiApplication {
     }
   }
 
-  async submitChangePassword() {
-    try {
-      const current_password = document.getElementById('cfgCurrentPassword')?.value || '';
-      const new_password = document.getElementById('cfgNewPassword')?.value || '';
-      const confirmEl = document.getElementById('cfgConfirmPassword');
-      if (confirmEl && new_password !== confirmEl.value) {
-        this.showToast('La nueva contraseña y su confirmación no coinciden.', 'error');
-        return;
-      }
+  // ===========================================================================
+  // SEGURIDAD DE LA CUENTA: modal reutilizable (clave, PIN, sesiones) y bloqueo forzado
+  // ===========================================================================
 
+  mustChangePassword() {
+    const v = this.api?.user?.debe_cambiar_clave;
+    return v === true || v === 1 || v === '1' || Number(v) === 1;
+  }
+
+  persistSessionUser(user, token) {
+    if (token) {
+      this.api.token = token;
+      localStorage.setItem('apandi_token', token);
+    }
+    if (user) {
+      this.api.user = Object.assign({}, this.api.user || {}, user);
+      localStorage.setItem('apandi_user', JSON.stringify(this.api.user));
+    }
+  }
+
+  // Consulta al servidor el estado de seguridad vigente. Devuelve false si la sesión ya no es válida.
+  async syncSecurityState() {
+    try {
+      const res = await this.api.request('auth/me');
+      if (res && res.user) {
+        this.persistSessionUser({
+          debe_cambiar_clave: Number(res.user.debe_cambiar_clave) === 1 ? 1 : 0,
+          tiene_pin: Number(res.user.tiene_pin) === 1 ? 1 : 0
+        });
+      }
+      return true;
+    } catch (err) {
+      if (err.status === 401) {
+        this.logout();
+        this.showToast('Su sesión expiró. Inicie sesión nuevamente.', 'warning');
+        return false;
+      }
+      return true;
+    }
+  }
+
+  openSecurityModal(tab = 'password') {
+    const modal = document.getElementById('securityModal');
+    if (!modal) return;
+    const forced = this.mustChangePassword();
+    modal.classList.remove('hidden');
+    document.getElementById('securityModalClose')?.classList.toggle('hidden', forced);
+    document.getElementById('securityTabs')?.classList.toggle('hidden', forced);
+    document.getElementById('securityForcedBanner')?.classList.toggle('hidden', !forced);
+    document.getElementById('securityForcedFooter')?.classList.toggle('hidden', !forced);
+    const subtitle = document.getElementById('securityModalSubtitle');
+    if (subtitle) {
+      subtitle.textContent = forced
+        ? 'Cambio de contraseña obligatorio para continuar.'
+        : 'Administre su contraseña, PIN de firma e historial de accesos.';
+    }
+    this.switchSecurityTab(forced ? 'password' : tab);
+  }
+
+  closeSecurityModal(force = false) {
+    if (!force && this.mustChangePassword()) return;
+    document.getElementById('securityModal')?.classList.add('hidden');
+    ['changePasswordForm', 'changePinForm'].forEach((id) => document.getElementById(id)?.reset());
+    ['secPasswordMsg', 'secPinMsg', 'secSessionsMsg'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+  }
+
+  onSecurityBackdropClick(event) {
+    if (event.target?.id !== 'securityModal') return;
+    this.closeSecurityModal();
+  }
+
+  switchSecurityTab(tab) {
+    if (this.mustChangePassword()) tab = 'password';
+    if (tab === 'pin' && !this.getRoleConfig().hasPin) tab = 'password';
+    document.querySelectorAll('#securityModal .sec-panel').forEach((p) => p.classList.add('hidden'));
+    document.getElementById(`secPanel-${tab}`)?.classList.remove('hidden');
+    document.querySelectorAll('#securityModal .sec-tab').forEach((btn) => {
+      const active = btn.dataset.secTab === tab;
+      btn.classList.toggle('border-teal-600', active);
+      btn.classList.toggle('text-teal-800', active);
+      btn.classList.toggle('border-transparent', !active);
+      btn.classList.toggle('text-slate-500', !active);
+    });
+    if (tab === 'pin') {
+      const st = document.getElementById('secPinStatus');
+      if (st) st.textContent = Number(this.api.user?.tiene_pin) === 1 ? 'Ya tiene un PIN configurado.' : 'Aún no ha configurado un PIN.';
+    }
+    if (tab === 'sessions') this.loadSessionHistory();
+  }
+
+  setSecurityMessage(id, text, type = 'error') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('hidden', !text);
+    el.classList.remove('bg-red-50', 'text-red-700', 'bg-emerald-50', 'text-emerald-700', 'bg-slate-50', 'text-slate-600');
+    el.classList.add(...(type === 'success' ? ['bg-emerald-50', 'text-emerald-700'] : type === 'info' ? ['bg-slate-50', 'text-slate-600'] : ['bg-red-50', 'text-red-700']));
+  }
+
+  setSecurityLoading(btnId, loading, idleText, loadingText) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.textContent = loading ? loadingText : idleText;
+  }
+
+  parseUserAgent(ua) {
+    const s = String(ua || '');
+    if (!s) return 'Desconocido';
+    const browser = /Edg\//.test(s) ? 'Edge' : /OPR\/|Opera/.test(s) ? 'Opera' : /Firefox\//.test(s) ? 'Firefox' : /Chrome\//.test(s) ? 'Chrome' : /Safari\//.test(s) ? 'Safari' : 'Navegador';
+    const os = /Windows/.test(s) ? 'Windows' : /Android/.test(s) ? 'Android' : /iPhone|iPad|iOS/.test(s) ? 'iOS' : /Mac OS X|Macintosh/.test(s) ? 'macOS' : /Linux/.test(s) ? 'Linux' : 'SO desconocido';
+    return `${browser} · ${os}`;
+  }
+
+  escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  async loadSessionHistory() {
+    const body = document.getElementById('secSessionsBody');
+    if (!body) return;
+    this.setSecurityMessage('secSessionsMsg', 'Cargando historial de sesiones...', 'info');
+    body.innerHTML = '';
+    try {
+      const res = await this.api.request('auth/sessions');
+      const sesiones = Array.isArray(res.sesiones) ? res.sesiones : [];
+      this.setSecurityMessage('secSessionsMsg', '');
+      body.innerHTML = sesiones.length
+        ? sesiones
+            .map((s) => `<tr>
+              <td class="px-3 py-2 whitespace-nowrap">${this.escapeHtml(s.fecha_hora)}</td>
+              <td class="px-3 py-2" title="${this.escapeHtml(s.user_agent)}">${this.escapeHtml(this.parseUserAgent(s.user_agent))}</td>
+              <td class="px-3 py-2 font-mono">${this.escapeHtml(s.ip_origen || '-')}</td>
+            </tr>`)
+            .join('')
+        : '<tr><td colspan="3" class="px-3 py-4 text-center text-slate-400">Sin sesiones registradas.</td></tr>';
+    } catch (err) {
+      this.setSecurityMessage('secSessionsMsg', err.message || 'No fue posible cargar el historial de sesiones.');
+    }
+  }
+
+  async submitChangePassword() {
+    const forced = this.mustChangePassword();
+    const current_password = document.getElementById('cfgCurrentPassword')?.value || '';
+    const new_password = document.getElementById('cfgNewPassword')?.value || '';
+    const confirm_password = document.getElementById('cfgConfirmPassword')?.value || '';
+    this.setSecurityMessage('secPasswordMsg', '');
+
+    if (!current_password || !new_password || !confirm_password) {
+      return this.setSecurityMessage('secPasswordMsg', 'Complete todos los campos.');
+    }
+    if (new_password.length < 10) {
+      return this.setSecurityMessage('secPasswordMsg', 'La nueva contraseña debe tener al menos 10 caracteres.');
+    }
+    if (new_password !== confirm_password) {
+      return this.setSecurityMessage('secPasswordMsg', 'La nueva contraseña y su confirmación no coinciden.');
+    }
+    if (new_password === current_password) {
+      return this.setSecurityMessage('secPasswordMsg', 'La nueva contraseña no puede ser igual a la actual.');
+    }
+
+    this.setSecurityLoading('secPasswordBtn', true, 'Actualizar contraseña', 'Actualizando...');
+    try {
       const res = await this.api.request('auth/change-password', {
         method: 'POST',
-        body: {
-          currentPassword: current_password,
-          newPassword: new_password,
-          current_password,
-          new_password
-        }
+        body: { currentPassword: current_password, newPassword: new_password, current_password, new_password }
       });
 
-      if (document.getElementById('cfgCurrentPassword')) document.getElementById('cfgCurrentPassword').value = '';
-      if (document.getElementById('cfgNewPassword')) document.getElementById('cfgNewPassword').value = '';
-      if (confirmEl) confirmEl.value = '';
-      this.showToast(res.mensaje || 'Contraseña actualizada correctamente.');
+      // El backend confirma el cambio: se actualiza el estado local (debe_cambiar_clave = 0) con el token renovado
+      this.persistSessionUser(Object.assign({}, res.user || {}, { debe_cambiar_clave: 0 }), res.token);
+      document.getElementById('changePasswordForm')?.reset();
+      this.showToast(res.mensaje || res.message || 'Contraseña actualizada correctamente.');
+
+      if (forced) {
+        // Libera cierre y navegación y carga los datos que estaban bloqueados
+        this.closeSecurityModal(true);
+        await this.bootAuthenticatedSession();
+      } else {
+        this.setSecurityMessage('secPasswordMsg', 'Contraseña actualizada correctamente.', 'success');
+      }
     } catch (err) {
-      this.showToast(err.message, 'error');
+      this.setSecurityMessage('secPasswordMsg', err.message || 'No fue posible actualizar la contraseña.');
+    } finally {
+      this.setSecurityLoading('secPasswordBtn', false, 'Actualizar contraseña', 'Actualizando...');
     }
   }
 
   async submitChangePin() {
-    try {
-      const current_password = document.getElementById('cfgPinCurrentPassword')?.value || '';
-      const new_pin = (document.getElementById('cfgNewPin')?.value || '').trim();
+    const current_password = document.getElementById('cfgPinCurrentPassword')?.value || '';
+    const new_pin = (document.getElementById('cfgNewPin')?.value || '').trim();
+    this.setSecurityMessage('secPinMsg', '');
 
+    if (!current_password) {
+      return this.setSecurityMessage('secPinMsg', 'Ingrese su contraseña actual.');
+    }
+    if (!/^\d{6}$/.test(new_pin)) {
+      return this.setSecurityMessage('secPinMsg', 'El PIN debe tener exactamente 6 dígitos numéricos.');
+    }
+
+    this.setSecurityLoading('secPinBtn', true, 'Guardar PIN de firma', 'Guardando...');
+    try {
       const res = await this.api.request('auth/change-pin', {
         method: 'POST',
-        body: {
-          currentPassword: current_password,
-          newPin: new_pin,
-          current_password,
-          new_pin
-        }
+        body: { currentPassword: current_password, newPin: new_pin, current_password, new_pin }
       });
-
-      if (document.getElementById('cfgPinCurrentPassword')) document.getElementById('cfgPinCurrentPassword').value = '';
-      if (document.getElementById('cfgNewPin')) document.getElementById('cfgNewPin').value = '';
-      this.showToast(res.mensaje || 'PIN de firma electrónica actualizado correctamente.');
+      this.persistSessionUser({ tiene_pin: 1 });
+      document.getElementById('changePinForm')?.reset();
+      this.setSecurityMessage('secPinMsg', res.mensaje || res.message || 'PIN de firma actualizado correctamente.', 'success');
+      this.switchSecurityTab('pin');
+      this.showToast(res.mensaje || res.message || 'PIN de firma actualizado correctamente.');
     } catch (err) {
-      this.showToast(err.message, 'error');
+      this.setSecurityMessage('secPinMsg', err.message || 'No fue posible actualizar el PIN.');
+    } finally {
+      this.setSecurityLoading('secPinBtn', false, 'Guardar PIN de firma', 'Guardando...');
     }
   }
 

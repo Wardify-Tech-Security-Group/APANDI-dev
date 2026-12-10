@@ -63,6 +63,20 @@ export const Users: CollectionConfig = {
       type: 'date',
       access: { create: managerFieldOnly, update: managerFieldOnly },
     },
+    {
+      name: 'debe_cambiar_clave',
+      label: 'Debe cambiar contraseña',
+      type: 'checkbox',
+      defaultValue: false,
+    },
+    {
+      name: 'pin_hash',
+      label: 'Hash del PIN de seguridad',
+      type: 'text',
+      admin: {
+        hidden: true,
+      },
+    },
   ],
   hooks: {
     afterLogin: [
