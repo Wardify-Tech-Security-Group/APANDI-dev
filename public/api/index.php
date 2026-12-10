@@ -166,6 +166,13 @@ function ensureSecurityColumns(PDO $pdo): void {
                 ADD COLUMN bloqueado_hasta TIMESTAMP NULL DEFAULT NULL COMMENT 'Timestamp de bloqueo temporal tras 5 intentos fallidos (15 min)'
             ");
         }
+        $colClave = $pdo->query("SHOW COLUMNS FROM apx_sec_cuentas_acceso LIKE 'debe_cambiar_clave'")->fetch();
+        if (!$colClave) {
+            $pdo->exec("
+                ALTER TABLE apx_sec_cuentas_acceso
+                ADD COLUMN debe_cambiar_clave TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = cambio obligatorio de clave, 0 = clave actualizada'
+            ");
+        }
     } catch (Throwable $e) {
         // Ignorar si ya existen las columnas o el entorno es de solo lectura
     }
@@ -177,9 +184,9 @@ function ensureSecurityColumns(PDO $pdo): void {
             (8, 'CONVIVENCIA', 'Encargado/a de Convivencia Escolar', 'Gestión de protocolos PAEC, atención de alertas SOS, bitácora DEC, mediación escolar y retención por inasistencia', '{\"rrhh\": \"rw\", \"estudiantes\": \"r\", \"pedagogico\": \"r\", \"clinico\": \"none\", \"paec\": \"rw\", \"convivencia\": \"rw\"}')
         ");
         $pdo->exec("
-            INSERT IGNORE INTO apx_sec_cuentas_acceso (id_usuario, id_rol, rut, nombres, apellidos, email, telefono, password_hash, pin_firma_hash, especialidad, horas_contrato) VALUES
-            (8, 7, '10.234.567-8', 'Hernán Patricio', 'Valdivia Montes', 'sostenedor@apandi.cl', '+56 9 8000 1122', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Sostenedor / Representante Legal Institucional', 44),
-            (9, 8, '16.890.123-4', 'Javiera Paz', 'Morales Araya', 'convivencia@apandi.cl', '+56 9 8999 0011', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Trabajadora Social / Encargada de Convivencia Escolar', 44)
+            INSERT IGNORE INTO apx_sec_cuentas_acceso (id_usuario, id_rol, rut, nombres, apellidos, email, telefono, password_hash, pin_firma_hash, especialidad, horas_contrato, debe_cambiar_clave) VALUES
+            (8, 7, '10.234.567-8', 'Hernán Patricio', 'Valdivia Montes', 'sostenedor@apandi.cl', '+56 9 8000 1122', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Sostenedor / Representante Legal Institucional', 44, 0),
+            (9, 8, '16.890.123-4', 'Javiera Paz', 'Morales Araya', 'convivencia@apandi.cl', '+56 9 8999 0011', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Trabajadora Social / Encargada de Convivencia Escolar', 44, 0)
         ");
     } catch (Throwable $e) {
         // Ignorar si ya existen los perfiles
@@ -453,17 +460,12 @@ if ($route === 'auth/login' && $method === 'POST') {
             http_response_code(429);
             header('Retry-After: ' . $lockInfo['segundos_restantes']);
             echo json_encode([
-                'ok' => true,
-                'token' => createJWT($userPayload, $jwtSecret),
-                'user' => $userPayload
+                'ok' => false,
+                'error' => "Cuenta temporalmente bloqueada por exceso de intentos fallidos. Intente nuevamente en {$lockInfo['minutos_restantes']} minuto(s).",
+                'codigo' => 'ACCOUNT_TEMPORARILY_LOCKED',
+                'bloqueado_hasta' => $lockInfo['bloqueado_hasta'],
+                'segundos_restantes' => $lockInfo['segundos_restantes']
             ]);
-            exit;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            http_response_code(500);
-            echo json_encode(['ok' => false, 'error' => 'Error en el proceso de autenticación.']);
             exit;
         }
 
@@ -476,6 +478,13 @@ if ($route === 'auth/login' && $method === 'POST') {
         resetFailedAttempts($pdo, (int)$user['id_usuario'], true);
         if ($pdo->inTransaction()) {
             $pdo->commit();
+        }
+
+        // Registro de sesión (historial de accesos: fecha/hora, IP y navegador)
+        try {
+            logAudit($pdo, (int)$user['id_usuario'], null, 'SEGURIDAD_SESION', 'LECTURA', 'Inicio de sesión exitoso');
+        } catch (Throwable $ignored) {
+            // El historial no debe impedir el acceso
         }
 
         $userPayload = [
@@ -496,6 +505,14 @@ if ($route === 'auth/login' && $method === 'POST') {
             'user' => $userPayload
         ]);
         exit;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Error en el proceso de autenticación.']);
+        exit;
+    }
 }
 
 // Verificar autenticación JWT para el resto de los endpoints
@@ -506,9 +523,60 @@ if (!$authUser) {
     exit;
 }
 
+// Estado de seguridad vigente en BD (no depende del JWT, que puede estar desactualizado)
+$stmtSec = $pdo->prepare("SELECT debe_cambiar_clave, (pin_firma_hash IS NOT NULL AND pin_firma_hash <> '') AS tiene_pin FROM apx_sec_cuentas_acceso WHERE id_usuario = ? AND activo = 1 LIMIT 1");
+$stmtSec->execute([(int)($authUser['id_usuario'] ?? 0)]);
+$secState = $stmtSec->fetch();
+if (!$secState) {
+    http_response_code(401);
+    echo json_encode(['ok' => false, 'error' => 'Sesión no válida o expirada. Inicie sesión nuevamente.']);
+    exit;
+}
+$authUser['debe_cambiar_clave'] = (int)$secState['debe_cambiar_clave'];
+
+// Bloqueo forzado: con cambio de clave pendiente solo se permite consultar el estado y cambiar la contraseña
+if ($authUser['debe_cambiar_clave'] === 1 && !in_array($route, ['auth/me', 'auth/change-password'], true)) {
+    http_response_code(403);
+    echo json_encode([
+        'ok' => false,
+        'codigo' => 'PASSWORD_CHANGE_REQUIRED',
+        'error' => 'Debe cambiar su contraseña antes de continuar.',
+        'debe_cambiar_clave' => 1
+    ]);
+    exit;
+}
+
 // =============================================================================
 // GESTIÓN DE SEGURIDAD Y CREDENCIALES: CAMBIO DE CONTRASEÑA Y PIN DE FIRMA
 // =============================================================================
+
+// 1.0 Estado de seguridad de la sesión activa (GET /api/auth/me)
+if ($route === 'auth/me' && $method === 'GET') {
+    echo json_encode([
+        'ok' => true,
+        'user' => [
+            'id_usuario' => (int)$authUser['id_usuario'],
+            'rol_codigo' => $authUser['rol_codigo'] ?? null,
+            'debe_cambiar_clave' => $authUser['debe_cambiar_clave'],
+            'tiene_pin' => (int)$secState['tiene_pin']
+        ]
+    ]);
+    exit;
+}
+
+// 1.3 Historial de sesiones del usuario autenticado (GET /api/auth/sessions)
+if ($route === 'auth/sessions' && $method === 'GET') {
+    $stmtSes = $pdo->prepare("
+        SELECT id_log, fecha_hora, ip_origen, user_agent
+        FROM apx_sec_trazabilidad_forense
+        WHERE id_usuario = ? AND modulo = 'SEGURIDAD_SESION'
+        ORDER BY fecha_hora DESC, id_log DESC
+        LIMIT 10
+    ");
+    $stmtSes->execute([(int)$authUser['id_usuario']]);
+    echo json_encode(['ok' => true, 'sesiones' => $stmtSes->fetchAll()]);
+    exit;
+}
 
 // 1.1 Cambio de Contraseña de Acceso (Requiere sesión JWT)
 if ($route === 'auth/change-password' && $method === 'POST') {
@@ -524,11 +592,11 @@ if ($route === 'auth/change-password' && $method === 'POST') {
         exit;
     }
 
-    if (strlen($newPassword) < 8) {
+    if (strlen($newPassword) < 10) {
         http_response_code(400);
         echo json_encode([
             'ok' => false,
-            'error' => 'La nueva contraseña debe tener al menos 8 caracteres.'
+            'error' => 'La nueva contraseña debe tener al menos 10 caracteres.'
         ]);
         exit;
     }
@@ -577,9 +645,16 @@ if ($route === 'auth/change-password' && $method === 'POST') {
         'Cambio exitoso de contraseña con Bcrypt Cost 12. Flag debe_cambiar_clave actualizado a 0.'
     );
 
+    // Token renovado con el flag ya en 0 para liberar el bloqueo del cliente
+    $refreshedUser = $authUser;
+    unset($refreshedUser['exp']);
+    $refreshedUser['debe_cambiar_clave'] = 0;
+
     echo json_encode([
         'ok' => true,
-        'message' => 'Contraseña actualizada exitosamente.'
+        'message' => 'Contraseña actualizada exitosamente.',
+        'token' => createJWT($refreshedUser, $jwtSecret),
+        'user' => $refreshedUser
     ]);
     exit;
 }
@@ -757,7 +832,25 @@ if ($route === 'sostenedor/resumen' && $method === 'GET') {
 // 3. Módulo Administrativo: Estudiantes, Matrícula y Talleres (Grupo A / B) + Ficha Integral Figma
 if ($route === 'estudiantes' && $method === 'GET') {
     requireRoles($authUser, ['SOSTENEDOR', 'DIRECTOR_UTP', 'ADMIN', 'DOCENTE', 'MONITOR', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'APODERADO']);
-    $estudiantes = $pdo->query("
+    $anioEscolar = filter_var($_GET['anio_escolar'] ?? '2026', FILTER_VALIDATE_INT);
+    if ($anioEscolar === false || $anioEscolar < 1901 || $anioEscolar > 2155) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'El parámetro anio_escolar debe ser un año válido entre 1901 y 2155.']);
+        exit;
+    }
+
+    $curso = null;
+    if (isset($_GET['curso'])) {
+        $curso = filter_var($_GET['curso'], FILTER_VALIDATE_INT);
+        if ($curso === false || $curso < 1) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'El parámetro curso debe ser un id_taller válido.']);
+            exit;
+        }
+    }
+
+    $rut = trim((string)($_GET['rut'] ?? ''));
+    $sqlEstudiantes = "
         SELECT 
             e.*,
             m.numero_matricula,
@@ -951,63 +1044,11 @@ if ($route === 'estudiantes' && $method === 'POST') {
     exit;
 }
 
-// =============================================================================
-// 4. MÓDULO PEDAGÓGICO (LIBRO DE CLASES DIGITAL - DECRETO 83 + FIRMA PIN)
-// =============================================================================
-
-// Helper para validar PIN de Firma Electrónica Simple (Bcrypt Cost 12)
-function verifySignaturePin(PDO $pdo, int $idUsuario, ?string $pin): bool {
-    if (!$pin || strlen($pin) < 4) return false;
-    $stmt = $pdo->prepare("SELECT pin_firma_hash FROM apx_sec_cuentas_acceso WHERE id_usuario = ?");
-    $stmt->execute([$idUsuario]);
-    $pinHash = $stmt->fetchColumn();
-    if (!$pinHash) return false;
-    return password_verify($pin, (string)$pinHash);
-}
-
-// 4.1 Semestres: Lectura y Configuración por UTP / Dirección
-if ($route === 'pedagogico/semestres' && $method === 'GET') {
-    $semestres = $pdo->query("
-        SELECT s.*, CONCAT(u.nombres, ' ', u.apellidos) AS actualizado_por_nombre
-        FROM apx_ped_semestres_config s
-        LEFT JOIN apx_sec_cuentas_acceso u ON s.actualizado_por = u.id_usuario
-        ORDER BY s.anio_escolar DESC, s.numero_semestre ASC
-    ")->fetchAll();
-
-    foreach ($semestres as &$sem) {
-        $start = new DateTime($sem['fecha_inicio']);
-        $end = new DateTime($sem['fecha_termino']);
-        $weeks = [];
-        $curr = clone $start;
-        if ((int)$curr->format('N') !== 1) {
-            $curr->modify('last monday');
-        }
-        $wNum = 1;
-        while ($curr <= $end) {
-            $wStart = clone $curr;
-            $wEnd = clone $curr;
-            $wEnd->modify('+4 days');
-            $weeks[] = [
-                'numero_semana' => $wNum,
-                'fecha_inicio' => $wStart->format('Y-m-d'),
-                'fecha_termino' => $wEnd->format('Y-m-d'),
-                'etiqueta' => "Semana $wNum (" . $wStart->format('d/m') . " al " . $wEnd->format('d/m') . ")"
-            ];
-            $curr->modify('+7 days');
-            $wNum++;
-        }
-        $sem['semanas'] = $weeks;
-        $sem['total_semanas'] = count($weeks);
-    }
-
-    echo json_encode(['ok' => true, 'semestres' => $semestres]);
-    exit;
-}
-
-if ($route === 'pedagogico/semestres' && $method === 'POST') {
-    if (!in_array($authUser['rol_codigo'], ['DIRECTOR_UTP', 'ADMIN'])) {
+if (preg_match('#^estudiantes/(\d+)$#', $route, $mEst)) {
+    $idEst = (int)$mEst[1];
+    if (!in_array($authUser['rol_codigo'], ['ADMIN', 'DIRECTOR_UTP', 'DOCENTE', 'ESPECIALISTA_PIE'])) {
         http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Acceso denegado: Solo UTP, Director o Sostenedor pueden configurar las fechas semestrales.']);
+        echo json_encode(['ok' => false, 'error' => 'Sin permisos para modificar o eliminar registros estudiantiles.']);
         exit;
     }
 
@@ -1092,6 +1133,166 @@ if ($route === 'pedagogico/semestres' && $method === 'POST') {
                 $metaJson,
                 $idEst
             ]);
+
+            if (!empty($body['primaryDiagnosis'])) {
+                $stmtClin = $pdo->prepare("
+                    INSERT INTO apx_med_dossier_clinico_enc (id_estudiante, diagnostico_principal_enc, anamnesis_enc, datos_medicos_json, actualizado_por)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE diagnostico_principal_enc = VALUES(diagnostico_principal_enc), actualizado_por = VALUES(actualizado_por)
+                ");
+                $stmtClin->execute([
+                    $idEst,
+                    encryptAES256((string)$body['primaryDiagnosis'], $aesHexKey),
+                    encryptAES256((string)($body['relevantBackground'] ?? 'Actualización de ficha estudiantil.'), $aesHexKey),
+                    json_encode(['medicamentos' => [], 'alergias' => []], JSON_UNESCAPED_UNICODE),
+                    $authUser['id_usuario']
+                ]);
+            }
+
+            logAudit($pdo, $authUser['id_usuario'], $idEst, 'MATRICULA_ESTUDIANTES', 'ACTUALIZACION', "Actualización de ficha integral del estudiante #$idEst");
+            $pdo->commit();
+            echo json_encode(['ok' => true, 'id_estudiante' => $idEst]);
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'No fue posible actualizar el estudiante: ' . $e->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($method === 'DELETE') {
+        try {
+            logAudit($pdo, $authUser['id_usuario'], $idEst, 'MATRICULA_ESTUDIANTES', 'ELIMINACION', "Eliminación auditada de ficha estudiantil #$idEst");
+            $stmtDel = $pdo->prepare("DELETE FROM apx_acad_expedientes_alumnos WHERE id_estudiante = ?");
+            $stmtDel->execute([$idEst]);
+            echo json_encode(['ok' => true]);
+        } catch (Throwable $e) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'No fue posible eliminar el registro.']);
+        }
+        exit;
+    }
+}
+
+if ($route === 'estudiantes/importar' && $method === 'POST') {
+    if (!in_array($authUser['rol_codigo'], ['ADMIN', 'DIRECTOR_UTP', 'DOCENTE'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Sin permisos para importar planillas.']);
+        exit;
+    }
+    $rows = $body['rows'] ?? [];
+    if (!is_array($rows) || count($rows) > 1000) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'El archivo admite hasta 1.000 filas por carga.']);
+        exit;
+    }
+    $created = 0;
+    $skipped = 0;
+    foreach ($rows as $r) {
+        try {
+            $rut = trim((string)($r['rut'] ?? ''));
+            $names = trim((string)($r['names'] ?? ($r['nombres'] ?? '')));
+            $surnames = trim((string)(($r['paternalSurname'] ?? '') . ' ' . ($r['maternalSurname'] ?? '')));
+            if (!$rut || !$names || !$surnames) {
+                $skipped++;
+                continue;
+            }
+            $chk = $pdo->prepare("SELECT COUNT(*) FROM apx_acad_expedientes_alumnos WHERE rut = ?");
+            $chk->execute([$rut]);
+            if ((int)$chk->fetchColumn() > 0) {
+                $skipped++;
+                continue;
+            }
+            $stmtIns = $pdo->prepare("
+                INSERT INTO apx_acad_expedientes_alumnos (rut, nombres, apellidos, fecha_nacimiento, genero, direccion, comuna, registro_nacional_discapacidad, porcentaje_discapacidad, beneficio_junaeb, id_apoderado_titular, estado_matricula)
+                VALUES (?, ?, ?, ?, 'No especificado', 'Maipú', 'Maipú', 1, 50, 1, 1, 'REGULAR')
+            ");
+            $stmtIns->execute([$rut, $names, $surnames, $r['birthDate'] ?: '2007-06-15']);
+            $newId = (int)$pdo->lastInsertId();
+            $regNum = !empty($r['registrationNumber']) ? (string)$r['registrationNumber'] : ('MAT-2026-0' . $newId);
+            $meta = json_encode([
+                'course' => $r['course'] ?? 'Nivel Laboral 1A',
+                'level' => $r['level'] ?? 'Nivel Laboral',
+                'workshop' => $r['workshop'] ?? 'Taller de Corte y Confección Textil',
+                'enrollmentYear' => (int)($r['enrollmentYear'] ?? 2026),
+                'educational' => ['primaryDiagnosis' => $r['primaryDiagnosis'] ?? '']
+            ], JSON_UNESCAPED_UNICODE);
+            $pdo->prepare("
+                INSERT INTO apx_acad_inscripciones_anuales (numero_matricula, id_estudiante, id_taller, anio_escolar, grupo_funcionalidad, jornada, fecha_incorporacion, observaciones_ingreso)
+                VALUES (?, ?, 1, 2026, 'GRUPO_A', 'COMPLETA', CURDATE(), ?)
+            ")->execute([$regNum, $newId, $meta]);
+            $created++;
+        } catch (Throwable $ex) {
+            $skipped++;
+        }
+    }
+    logAudit($pdo, $authUser['id_usuario'], null, 'MATRICULA_ESTUDIANTES', 'CREACION', "Importación masiva Excel: $created creados, $skipped omitidos");
+    echo json_encode(['ok' => true, 'created' => $created, 'skipped' => $skipped]);
+    exit;
+}
+
+// =============================================================================
+// 4. MÓDULO PEDAGÓGICO (LIBRO DE CLASES DIGITAL - DECRETO 83 + FIRMA PIN)
+// =============================================================================
+
+// Helper para validar PIN de Firma Electrónica Simple (Bcrypt Cost 12)
+function verifySignaturePin(PDO $pdo, int $idUsuario, ?string $pin): bool {
+    if (!$pin || strlen($pin) < 4) return false;
+    $stmt = $pdo->prepare("SELECT pin_firma_hash FROM apx_sec_cuentas_acceso WHERE id_usuario = ?");
+    $stmt->execute([$idUsuario]);
+    $pinHash = $stmt->fetchColumn();
+    if (!$pinHash) return false;
+    return password_verify($pin, (string)$pinHash);
+}
+
+// 4.1 Semestres: Lectura y Configuración por UTP / Dirección
+if ($route === 'pedagogico/semestres' && $method === 'GET') {
+    $semestres = $pdo->query("
+        SELECT s.*, CONCAT(u.nombres, ' ', u.apellidos) AS actualizado_por_nombre
+        FROM apx_ped_semestres_config s
+        LEFT JOIN apx_sec_cuentas_acceso u ON s.actualizado_por = u.id_usuario
+        ORDER BY s.anio_escolar DESC, s.numero_semestre ASC
+    ")->fetchAll();
+
+    foreach ($semestres as &$sem) {
+        $start = new DateTime($sem['fecha_inicio']);
+        $end = new DateTime($sem['fecha_termino']);
+        $weeks = [];
+        $curr = clone $start;
+        if ((int)$curr->format('N') !== 1) {
+            $curr->modify('last monday');
+        }
+        $wNum = 1;
+        while ($curr <= $end) {
+            $wStart = clone $curr;
+            $wEnd = clone $curr;
+            $wEnd->modify('+4 days');
+            $weeks[] = [
+                'numero_semana' => $wNum,
+                'fecha_inicio' => $wStart->format('Y-m-d'),
+                'fecha_termino' => $wEnd->format('Y-m-d'),
+                'etiqueta' => "Semana $wNum (" . $wStart->format('d/m') . " al " . $wEnd->format('d/m') . ")"
+            ];
+            $curr->modify('+7 days');
+            $wNum++;
+        }
+        $sem['semanas'] = $weeks;
+        $sem['total_semanas'] = count($weeks);
+    }
+
+    echo json_encode(['ok' => true, 'semestres' => $semestres]);
+    exit;
+}
+
+if ($route === 'pedagogico/semestres' && $method === 'POST') {
+    if (!in_array($authUser['rol_codigo'], ['DIRECTOR_UTP', 'ADMIN'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Acceso denegado: Solo UTP, Director o Sostenedor pueden configurar las fechas semestrales.']);
+        exit;
+    }
+
+    $anio = (int)($body['anio_escolar'] ?? 2026);
+    $semestresData = $body['semestres'] ?? [];
 
     $stmt = $pdo->prepare("
         INSERT INTO apx_ped_semestres_config (anio_escolar, numero_semestre, nombre, fecha_inicio, fecha_termino, activo, actualizado_por)
@@ -1333,8 +1534,9 @@ if ($pin === '') {
         echo json_encode(['ok' => false, 'error' => 'Error al validar seguridad del PIN: ' . $e->getMessage()]);
         exit;
     }
-  
-}
+
+    $pdo->beginTransaction();
+    try {
 
         $selloInterno = hash('sha256', $authUser['id_usuario'] . '|' . ($body['unidad_tematica'] ?? '') . '|' . microtime(true));
         $stmt = $pdo->prepare("
@@ -1409,6 +1611,7 @@ if ($route === 'pedagogico/asistencia' && $method === 'POST') {
 
 if ($route === 'pedagogico/evaluaciones' && $method === 'POST') {
     requireRoles($authUser, ['DIRECTOR_UTP', 'DOCENTE', 'ESPECIALISTA_PIE', 'MONITOR', 'ADMIN']);
+    $hashFirma = hash('sha256', $authUser['id_usuario'] . '|' . microtime(true));
     $stmt = $pdo->prepare("
         INSERT INTO apx_ped_evaluaciones_decreto83
         (id_estudiante, id_taller, semestre, anio_escolar, indicador_competencia, dimension, nivel_logro, comentario_pedagogico, id_evaluador, fecha_evaluacion, es_borrador, hash_firma, fecha_firma)
@@ -1912,8 +2115,8 @@ if ($route === 'usuarios' && $method === 'POST') {
         $pinHash = password_hash('849206', PASSWORD_BCRYPT, ['cost' => 12]);
 
         $stmtIns = $pdo->prepare("
-            INSERT INTO apx_sec_cuentas_acceso (id_rol, rut, nombres, apellidos, email, password_hash, pin_firma_hash, especialidad, horas_contrato, activo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 40, 1)
+            INSERT INTO apx_sec_cuentas_acceso (id_rol, rut, nombres, apellidos, email, password_hash, pin_firma_hash, especialidad, horas_contrato, activo, debe_cambiar_clave)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 40, 1, 1)
         ");
         $stmtIns->execute([$idRol, $rut, $nombres, $apellidos, $email, $passHash, $pinHash, $especialidad]);
         $newUid = (int)$pdo->lastInsertId();
