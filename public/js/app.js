@@ -7,209 +7,24 @@
  * =============================================================================
  */
 
-const ROLE_CONFIG = {
-  SOSTENEDOR: {
-    label: 'Sostenedor / Representante Legal',
-    defaultTab: 'tab-sostenedor',
-    allowedTabs: [
-      'tab-sostenedor',
-      'tab-dashboard',
-      'tab-estudiantes',
-      'tab-documentos',
-      'tab-apoderados',
-      'tab-auditoria',
-      'tab-configuracion'
-    ],
-    canManageStudents: false,
-    canEditDocuments: false,
-    canAccessClinical: false,
-    canWriteClinical: false,
-    canWritePid: false,
-    canWriteEval: false,
-    canMarkAttendance: false,
-    canTriggerSos: false,
-    canWriteConvivencia: false,
-    canManageUsers: false,
-    canUseStaffClock: false,
-    hasPin: false
-  },
-  DIRECTOR_UTP: {
-    label: 'Directora / Jefa UTP',
-    defaultTab: 'tab-dashboard',
-    allowedTabs: [
-      'tab-sostenedor',
-      'tab-dashboard',
-      'tab-estudiantes',
-      'tab-buscar-rut',
-      'tab-documentos',
-      'tab-libro',
-      'tab-clinico',
-      'tab-paec',
-      'tab-apoderados',
-      'tab-auditoria',
-      'tab-configuracion'
-    ],
-    canManageStudents: true,
-    canEditDocuments: true,
-    canAccessClinical: true,
-    canWriteClinical: false,
-    canWritePid: true,
-    canWriteEval: true,
-    canMarkAttendance: true,
-    canTriggerSos: true,
-    canWriteConvivencia: true,
-    canManageUsers: true,
-    canUseStaffClock: true,
-    hasPin: true
-  },
-  ADMIN: {
-    label: 'Administrador Institucional',
-    defaultTab: 'tab-dashboard',
-    allowedTabs: [
-      'tab-dashboard',
-      'tab-sostenedor',
-      'tab-estudiantes',
-      'tab-buscar-rut',
-      'tab-documentos',
-      'tab-libro',
-      'tab-apoderados',
-      'tab-auditoria',
-      'tab-configuracion'
-    ],
-    canManageStudents: true,
-    canEditDocuments: true,
-    canAccessClinical: false,
-    canWriteClinical: false,
-    canWritePid: false,
-    canWriteEval: false,
-    canMarkAttendance: true,
-    canTriggerSos: true,
-    canWriteConvivencia: false,
-    canManageUsers: true,
-    canUseStaffClock: true,
-    hasPin: true
-  },
-  MONITOR: {
-    label: 'Monitor de Oficio / Taller Laboral',
-    defaultTab: 'tab-dashboard',
-    allowedTabs: [
-      'tab-dashboard',
-      'tab-estudiantes',
-      'tab-buscar-rut',
-      'tab-libro',
-      'tab-paec',
-      'tab-apoderados',
-      'tab-configuracion'
-    ],
-    canManageStudents: false,
-    canEditDocuments: false,
-    canAccessClinical: false,
-    canWriteClinical: false,
-    canWritePid: true,
-    canWriteEval: true,
-    canMarkAttendance: true,
-    canTriggerSos: true,
-    canWriteConvivencia: false,
-    canManageUsers: false,
-    canUseStaffClock: true,
-    hasPin: true
-  },
-  DOCENTE: {
-    label: 'Monitor de Oficio / Taller Laboral',
-    defaultTab: 'tab-dashboard',
-    allowedTabs: [
-      'tab-dashboard',
-      'tab-estudiantes',
-      'tab-buscar-rut',
-      'tab-libro',
-      'tab-paec',
-      'tab-apoderados',
-      'tab-configuracion'
-    ],
-    canManageStudents: false,
-    canEditDocuments: false,
-    canAccessClinical: false,
-    canWriteClinical: false,
-    canWritePid: true,
-    canWriteEval: true,
-    canMarkAttendance: true,
-    canTriggerSos: true,
-    canWriteConvivencia: false,
-    canManageUsers: false,
-    canUseStaffClock: true,
-    hasPin: true
-  },
-  ESPECIALISTA_PIE: {
-    label: 'Especialista Clinico PIE',
-    defaultTab: 'tab-clinico',
-    allowedTabs: [
-      'tab-dashboard',
-      'tab-estudiantes',
-      'tab-buscar-rut',
-      'tab-documentos',
-      'tab-clinico',
-      'tab-paec',
-      'tab-apoderados',
-      'tab-configuracion'
-    ],
-    canManageStudents: false,
-    canEditDocuments: true,
-    canAccessClinical: true,
-    canWriteClinical: true,
-    canWritePid: false,
-    canWriteEval: false,
-    canMarkAttendance: false,
-    canTriggerSos: true,
-    canWriteConvivencia: true,
-    canManageUsers: false,
-    canUseStaffClock: true,
-    hasPin: true
-  },
-  CONVIVENCIA: {
-    label: 'Encargada de Convivencia Escolar',
-    defaultTab: 'tab-paec',
-    allowedTabs: [
-      'tab-dashboard',
-      'tab-estudiantes',
-      'tab-buscar-rut',
-      'tab-documentos',
-      'tab-paec',
-      'tab-apoderados',
-      'tab-configuracion'
-    ],
-    canManageStudents: false,
-    canEditDocuments: true,
-    canAccessClinical: false,
-    canWriteClinical: false,
-    canWritePid: false,
-    canWriteEval: false,
-    canMarkAttendance: false,
-    canTriggerSos: true,
-    canWriteConvivencia: true,
-    canManageUsers: false,
-    canUseStaffClock: true,
-    hasPin: false
-  },
-  APODERADO: {
-    label: 'Familia / Apoderado',
-    defaultTab: 'tab-apoderados',
-    allowedTabs: [
-      'tab-apoderados',
-      'tab-configuracion'
-    ],
-    canManageStudents: false,
-    canEditDocuments: false,
-    canAccessClinical: false,
-    canWriteClinical: false,
-    canWritePid: false,
-    canWriteEval: false,
-    canMarkAttendance: false,
-    canTriggerSos: false,
-    canWriteConvivencia: false,
-    canManageUsers: false,
-    canUseStaffClock: false,
-    hasPin: false
-  }
+const DEFAULT_RESTRICTED_PERMISSIONS = {
+  label: 'Usuario autenticado',
+  defaultTab: 'tab-configuracion',
+  allowedTabs: ['tab-configuracion'],
+  canManageStudents: false,
+  canManageCourses: false,
+  canEditDocuments: false,
+  canAccessClinical: false,
+  canWriteClinical: false,
+  canWritePid: false,
+  canWriteEval: false,
+  canMarkAttendance: false,
+  canTriggerSos: false,
+  canWriteConvivencia: false,
+  canManageUsers: false,
+  canUseStaffClock: false,
+  hasPin: false,
+  canManageActas: false
 };
 
 const SVG_ICONS = {
@@ -223,6 +38,11 @@ const SVG_ICONS = {
   clock: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
   file: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
   heart: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  users: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  book: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
+  doc: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
+  building: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>',
+  search: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
   dotGreen: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8" class="inline-block shrink-0 fill-emerald-600"><circle cx="4" cy="4" r="4"/></svg>',
   dotAmber: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8" class="inline-block shrink-0 fill-amber-500"><circle cx="4" cy="4" r="4"/></svg>'
 };
@@ -234,16 +54,24 @@ class SgiApandiApplication {
     this.workshops = [];
     this.documents = [];
     this.users = [];
-    this.templates = window.APANDI_TEMPLATES || [];
+    this.templates = [];
+    this.catalogs = {};
+    this.rolesCatalog = [];
+    this.expedienteRequirements = [];
+    this.wizards = {};
+    this.currentClinicalData = null;
     this.currentFamilySummary = null;
     this.paecProtocols = [];
     this.chartDimInstance = null;
     this.chartDoughnutInstance = null;
     this.activeEditorDocId = null;
 
+    this.api.onUnauthorized = () => this.handleUnauthorizedSession();
+
     this.initTheme();
     this.initEventListeners();
     this.initSearchableSelects();
+    this.initAppWizards();
     this.startChileClock();
     this.api.onSosAlert((alerta) => this.showSosBanner(alerta));
   }
@@ -265,7 +93,7 @@ class SgiApandiApplication {
     const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 
     document.querySelectorAll('select').forEach((sel) => {
-      if (sel.dataset.searchableEnhanced === '1') return;
+      if (sel.dataset.nativeSelect === '1' || sel.dataset.searchableEnhanced === '1') return;
       sel.dataset.searchableEnhanced = '1';
 
       const wrapper = document.createElement('div');
@@ -554,8 +382,38 @@ class SgiApandiApplication {
   // ===========================================================================
 
   getRoleConfig() {
-    const roleCode = this.api.user?.rol_codigo || 'MONITOR';
-    return ROLE_CONFIG[roleCode] || ROLE_CONFIG.MONITOR;
+    const u = this.api.user;
+    if (!u || !u.permisos_ui) {
+      return DEFAULT_RESTRICTED_PERMISSIONS;
+    }
+    return Object.assign({}, DEFAULT_RESTRICTED_PERMISSIONS, u.permisos_ui, {
+      label: u.rol_nombre || DEFAULT_RESTRICTED_PERMISSIONS.label
+    });
+  }
+
+  getCatalogList(categoria) {
+    return Array.isArray(this.catalogs?.[categoria]) ? this.catalogs[categoria] : [];
+  }
+
+  getCatalogCodes(categoria) {
+    return this.getCatalogList(categoria).map((item) => item.codigo);
+  }
+
+  fillSelectFromCatalog(selectId, categoria, options = {}) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const rows = this.getCatalogList(categoria);
+    const prev = sel.value;
+    let html = options.includeAll ? `<option value="${options.allValue || 'ALL'}">${options.allLabel || 'Todos'}</option>` : '';
+    html += rows
+      .map((r) => `<option value="${String(r.codigo).replace(/"/g, '&quot;')}">${r.etiqueta}</option>`)
+      .join('');
+    sel.innerHTML = html;
+    if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+      sel.value = prev;
+    } else if (options.defaultValue && Array.from(sel.options).some((o) => o.value === options.defaultValue)) {
+      sel.value = options.defaultValue;
+    }
   }
 
   canAccessTab(tabId) {
@@ -619,16 +477,22 @@ class SgiApandiApplication {
 
     // 7. Formularios de Libro Digital (PID y Evaluaciones)
     const pidFormPanel = document.getElementById('pidFormPanel');
-    const pidListPanel = document.getElementById('pidListPanel');
+    const pidListPanel = document.getElementById('pidHistoryColumn') || document.getElementById('pidListPanel');
     if (pidFormPanel && pidListPanel) {
       pidFormPanel.classList.toggle('hidden', !cfg.canWritePid);
       pidListPanel.className = cfg.canWritePid ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4';
     }
-    document.getElementById('evalForm')?.classList.toggle('hidden', !cfg.canWriteEval);
+    document.getElementById('btnOpenEvalWizard')?.classList.toggle('hidden', !cfg.canWriteEval);
+    document.getElementById('btnOpenGradeWizard')?.classList.toggle('hidden', !cfg.canWriteEval);
+    document.getElementById('btnOpenCertificateWizard')?.classList.toggle('hidden', !cfg.canManageActas && !cfg.canWriteEval);
+    document.getElementById('btnOpenNewCourseDialog')?.classList.toggle('hidden', !cfg.canManageCourses);
 
     // 8. Panel de intervencion en Convivencia Escolar
     document
       .getElementById('convivenciaInterventionPanel')
+      ?.classList.toggle('hidden', !cfg.canWriteConvivencia);
+    document
+      .getElementById('btnOpenConvivenciaDialog')
       ?.classList.toggle('hidden', !cfg.canWriteConvivencia);
 
     // 9. Creacion de cuentas de usuario, tarjeta PIN y configuracion de salas/espacios (Admin / Sostenedor / UTP)
@@ -655,16 +519,6 @@ class SgiApandiApplication {
       await this.performLogin(email, pass);
     });
 
-    document.getElementById('pidForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await this.submitPidClass();
-    });
-
-    document.getElementById('evalForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await this.submitEvaluation();
-    });
-
     document.getElementById('sosForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       await this.submitSosAlert();
@@ -673,11 +527,6 @@ class SgiApandiApplication {
     document.getElementById('convivenciaForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       await this.submitConvivenciaRecord();
-    });
-
-    document.getElementById('newStudentForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await this.submitNewStudent();
     });
 
     document.getElementById('documentEditorForm')?.addEventListener('submit', async (e) => {
@@ -790,6 +639,57 @@ class SgiApandiApplication {
     }
   }
 
+  openDetailDialog({ eyebrow = '', title = 'Detalle', subtitle = '', bodyHtml = '', footerHtml = '', wide = false } = {}) {
+    const dlg = document.getElementById('detailViewerDialog');
+    if (!dlg) return;
+    dlg.classList.toggle('apandi-dialog-wide', !!wide);
+    dlg.classList.toggle('apandi-dialog-md', !wide);
+
+    const ey = document.getElementById('detailViewerEyebrow');
+    const ti = document.getElementById('detailViewerTitle');
+    const sub = document.getElementById('detailViewerSubtitle');
+    const body = document.getElementById('detailViewerBody');
+    const footer = document.getElementById('detailViewerFooter');
+
+    if (ey) {
+      ey.textContent = eyebrow;
+      ey.classList.toggle('hidden', !eyebrow);
+    }
+    if (ti) ti.textContent = title;
+    if (sub) {
+      sub.textContent = subtitle;
+      sub.classList.toggle('hidden', !subtitle);
+    }
+    if (body) body.innerHTML = bodyHtml;
+    if (footer) {
+      footer.innerHTML = footerHtml || '';
+      footer.classList.toggle('hidden', !footerHtml);
+    }
+
+    if (!dlg.open) dlg.showModal();
+  }
+
+  closeDetailDialog() {
+    document.getElementById('detailViewerDialog')?.close();
+  }
+
+  openConvivenciaDialog() {
+    const paecSel = document.getElementById('paecStudentSelect');
+    const convSel = document.getElementById('convivenciaStudentSelect');
+    if (convSel && paecSel?.value) {
+      convSel.value = paecSel.value;
+    }
+    const desc = document.getElementById('convivenciaDescripcion');
+    const acc = document.getElementById('convivenciaAcciones');
+    if (desc) desc.value = '';
+    if (acc) acc.value = '';
+    document.getElementById('convivenciaDialog')?.showModal();
+  }
+
+  closeConvivenciaDialog() {
+    document.getElementById('convivenciaDialog')?.close();
+  }
+
   // ===========================================================================
   // NORMALIZADOR UNIFICADO DE FICHA ESTUDIANTIL (MariaDB + Figma Schema)
   // ===========================================================================
@@ -822,23 +722,12 @@ class SgiApandiApplication {
       raw.registrationNumber || raw.numero_matricula || `MAT-2026-00${id_estudiante}`;
     const rut = window.ApandiCrypto.formatRut(raw.rut || '');
 
-    const defaultCourses = [
-      'Nivel Laboral 2A',
-      'Nivel Laboral 1B',
-      'Nivel Laboral 2B',
-      'Nivel Laboral 3A',
-      'Nivel Laboral 1A'
-    ];
-    const cleanText = (val) =>
-      String(val || '')
-        .replace(/\s*\((?:Decreto|Datos protegidos|Ley)[^)]*\)/gi, '')
-        .replace(/\bDecreto(?:\s+Exento)?\s*(?:N°?\s*)?\d+\b/gi, '')
-        .replace(/\bLey(?:\s+N°?)?\s*19\.628\b/gi, '')
-        .trim();
+    const cleanText = (val) => String(val || '').trim();
 
-    const course = raw.course || meta.course || defaultCourses[(id_estudiante - 1) % defaultCourses.length];
-    const level = cleanText(raw.level || meta.level) || 'Nivel Laboral 2';
-    const workshop = raw.workshop || raw.taller_nombre || 'Taller de Corte y Confección Textil';
+    const course = cleanText(raw.course || meta.course || raw.nivel_educativo_individual || raw.taller_nombre) || 'Sin asignación';
+    const nivelIndividual = cleanText(raw.nivel_educativo_individual || meta.nivel_educativo_individual || raw.level || meta.level) || 'Sin nivel';
+    const level = nivelIndividual;
+    const workshop = cleanText(raw.workshop || raw.taller_nombre) || 'Sin taller asignado';
 
     const rawStatus = String(raw.status || raw.estado_matricula || 'ACTIVO').toLowerCase();
     const status = rawStatus.includes('retir')
@@ -848,85 +737,39 @@ class SgiApandiApplication {
         : 'activo';
 
     const contact = {
-      address: raw.contact?.address || meta.contact?.address || raw.direccion || 'Av. Los Pajaritos 3450',
-      commune: raw.contact?.commune || meta.contact?.commune || raw.comuna || 'Maipú',
-      phone: raw.contact?.phone || meta.contact?.phone || raw.apoderado_telefono || '+56 9 8666 7788',
-      email: raw.contact?.email || meta.contact?.email || '',
-      guardianName:
-        raw.contact?.guardianName ||
-        meta.contact?.guardianName ||
-        raw.apoderado_nombre ||
-        'Patricia Elena Gómez Díaz',
-      guardianRut: raw.contact?.guardianRut || meta.contact?.guardianRut || '12.345.678-5',
-      guardianPhone:
-        raw.contact?.guardianPhone ||
-        meta.contact?.guardianPhone ||
-        raw.apoderado_telefono ||
-        '+56 9 8666 7788',
-      guardianEmail:
-        raw.contact?.guardianEmail ||
-        meta.contact?.guardianEmail ||
-        raw.apoderado_email ||
-        'familia@apandi.cl',
-      emergencyContact:
-        raw.contact?.emergencyContact ||
-        meta.contact?.emergencyContact ||
-        raw.apoderado_nombre ||
-        'Patricia Gómez',
-      emergencyPhone:
-        raw.contact?.emergencyPhone ||
-        meta.contact?.emergencyPhone ||
-        raw.apoderado_telefono ||
-        '+56 9 8666 7788'
+      address: cleanText(raw.contact?.address || meta.contact?.address || raw.direccion),
+      commune: cleanText(raw.contact?.commune || meta.contact?.commune || raw.comuna) || 'Lota',
+      phone: cleanText(raw.contact?.phone || meta.contact?.phone || raw.apoderado_telefono),
+      email: cleanText(raw.contact?.email || meta.contact?.email),
+      guardianName: cleanText(raw.contact?.guardianName || meta.contact?.guardianName || raw.apoderado_nombre) || 'Sin registro',
+      guardianRut: cleanText(raw.contact?.guardianRut || meta.contact?.guardianRut || raw.apoderado_rut),
+      guardianPhone: cleanText(raw.contact?.guardianPhone || meta.contact?.guardianPhone || raw.apoderado_telefono),
+      guardianEmail: cleanText(raw.contact?.guardianEmail || meta.contact?.guardianEmail || raw.apoderado_email),
+      emergencyContact: cleanText(raw.contact?.emergencyContact || meta.contact?.emergencyContact || raw.apoderado_nombre),
+      emergencyPhone: cleanText(raw.contact?.emergencyPhone || meta.contact?.emergencyPhone || raw.apoderado_telefono)
     };
 
     const educational = {
-      primaryDiagnosis:
-        cleanText(
-          raw.educational?.primaryDiagnosis ||
-          meta.educational?.primaryDiagnosis ||
-          raw.diagnostico_principal ||
-          raw.diagnostico_resumen
-        ) || 'Discapacidad Intelectual Leve a Moderada / TEA Nivel 1',
-      secondaryDiagnosis: raw.educational?.secondaryDiagnosis || meta.educational?.secondaryDiagnosis || '',
-      entryTest:
-        raw.educational?.entryTest ||
-        meta.educational?.entryTest ||
-        'WAIS-IV / ICAP / Evaluación Ecológica Funcional',
-      evaluationDate:
-        raw.educational?.evaluationDate ||
-        meta.educational?.evaluationDate ||
-        raw.fecha_ingreso ||
-        '2026-03-10',
-      reevaluationDate:
-        raw.reevaluationDate ||
-        raw.educational?.reevaluationDate ||
-        meta.reevaluationDate ||
-        meta.educational?.reevaluationDate ||
-        '2026-11-25',
-      supportNeeds:
-        raw.educational?.supportNeeds ||
-        meta.educational?.supportNeeds ||
-        'Anticipación visual con pictogramas ARASAAC, modelado práctico y apoyos pedagógicos en taller.',
-      strengths:
-        raw.educational?.strengths ||
-        meta.educational?.strengths ||
-        raw.fortalezas_intereses ||
-        'Alta motivación por el trabajo práctico en taller, colaboración con pares y respeto de normas.',
-      pedagogicalObservations:
-        cleanText(
-          raw.educational?.pedagogicalObservations ||
-          meta.educational?.pedagogicalObservations ||
-          (typeof raw.observaciones_ingreso === 'string' && !raw.observaciones_ingreso.trim().startsWith('{')
-            ? raw.observaciones_ingreso
-            : 'Participa activamente en su grupo funcional.')
-        ),
-      medicalHistory:
-        cleanText(
-          raw.educational?.medicalHistory ||
-          meta.educational?.medicalHistory ||
-          'Evaluación diagnóstica integral vigente y controles de salud al día.'
-        )
+      primaryDiagnosis: cleanText(
+        raw.educational?.primaryDiagnosis ||
+        meta.educational?.primaryDiagnosis ||
+        raw.diagnostico_principal ||
+        raw.diagnostico_resumen
+      ),
+      secondaryDiagnosis: cleanText(raw.educational?.secondaryDiagnosis || meta.educational?.secondaryDiagnosis),
+      entryTest: cleanText(raw.educational?.entryTest || meta.educational?.entryTest),
+      evaluationDate: cleanText(raw.educational?.evaluationDate || meta.educational?.evaluationDate || raw.fecha_ingreso),
+      reevaluationDate: cleanText(raw.reevaluationDate || raw.educational?.reevaluationDate || meta.reevaluationDate || meta.educational?.reevaluationDate),
+      supportNeeds: cleanText(raw.educational?.supportNeeds || meta.educational?.supportNeeds),
+      strengths: cleanText(raw.educational?.strengths || meta.educational?.strengths || raw.fortalezas_intereses),
+      pedagogicalObservations: cleanText(
+        raw.educational?.pedagogicalObservations ||
+        meta.educational?.pedagogicalObservations ||
+        (typeof raw.observaciones_ingreso === 'string' && !raw.observaciones_ingreso.trim().startsWith('{')
+          ? raw.observaciones_ingreso
+          : '')
+      ),
+      medicalHistory: cleanText(raw.educational?.medicalHistory || meta.educational?.medicalHistory)
     };
 
     return {
@@ -949,6 +792,11 @@ class SgiApandiApplication {
       nationality: raw.nationality || meta.nationality || 'Chilena',
       course,
       level,
+      nivel_educativo_individual: nivelIndividual,
+      plan_decreto87: raw.plan_decreto87 || meta.plan_decreto87 || 'Decreto 87 - Discapacidad Intelectual',
+      aplica_adecuacion_d83: raw.aplica_adecuacion_d83 !== undefined ? Number(raw.aplica_adecuacion_d83) : (meta.aplica_adecuacion_d83 ?? 1),
+      situacion_promocion: raw.situacion_promocion || 'EN_CURSO',
+      tipo_curso: raw.tipo_curso || 'TALLER_LABORAL',
       workshop,
       taller_nombre: workshop,
       id_taller: Number(raw.id_taller || 1),
@@ -991,96 +839,68 @@ class SgiApandiApplication {
   }
 
   // ===========================================================================
-  // 1. AUTENTICACION Y MODAL DE ACCESO RAPIDO (DESARROLLO)
+  // 1. AUTENTICACION REAL, SESIÓN SEGURA Y CARGA DE CATÁLOGOS DESDE BD
   // ===========================================================================
 
-  openDevLoginModal() {
-    this.renderDevAccountsModal();
-    document.getElementById('devQuickLoginModal')?.classList.remove('hidden');
+  toggleLoginPasswordVisibility() {
+    const input = document.getElementById('loginPassword');
+    const btn = document.getElementById('toggleLoginPasswordBtn');
+    if (!input || !btn) return;
+    const isPass = input.type === 'password';
+    input.type = isPass ? 'text' : 'password';
+    btn.textContent = isPass ? 'Ocultar' : 'Mostrar';
   }
 
-  closeDevLoginModal() {
-    document.getElementById('devQuickLoginModal')?.classList.add('hidden');
-  }
-
-  fillLoginCredentials(identifier) {
+  lockAppToLogin(message = '') {
+    document.getElementById('authGateLoader')?.classList.add('hidden');
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    const shell = document.getElementById('appShell');
+    if (shell) {
+      if (shell.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      shell.classList.add('hidden');
+      shell.setAttribute('inert', '');
+      shell.removeAttribute('aria-hidden');
+    }
+    document.getElementById('loginScreen')?.classList.remove('hidden');
+    const errBox = document.getElementById('loginError');
+    if (errBox) {
+      if (message) {
+        errBox.textContent = message;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
+    }
     const emailInput = document.getElementById('loginEmail');
-    const passInput = document.getElementById('loginPassword');
-    if (emailInput) emailInput.value = identifier;
-    if (passInput) passInput.value = 'Ap4nd1#S3cV4ult!2026_Cl';
-    this.closeDevLoginModal();
-    this.showToast(`Credenciales de ${identifier} cargadas en el formulario.`);
+    if (emailInput) emailInput.focus();
   }
 
-  renderDevAccountsModal() {
-    const grid = document.getElementById('devAccountsModalGrid');
-    if (!grid) return;
-
-    const rawAccounts = window.APANDI_DEV_ACCOUNTS || [
-      { nombre_completo: 'Jorge Eduardo Fuentes Bravo', rol_codigo: 'MONITOR', rol_nombre: 'Monitor Vocacional de Taller', username: 'jfuentes', email: 'jfuentes@apandi.cl', rut: '16.543.210-9', especialidad: 'Monitor Vocacional Taller Textil' },
-      { nombre_completo: 'Camila Ignacia Vargas Herrera', rol_codigo: 'ESPECIALISTA_PIE', rol_nombre: 'Especialista PIE', username: 'cvargas.pie', email: 'cvargas.pie@apandi.cl', rut: '18.234.567-1', especialidad: 'Psicóloga Educacional / Coordinadora PIE' },
-      { nombre_completo: 'Marcela Paz Rojas Contreras', rol_codigo: 'DIRECTOR_UTP', rol_nombre: 'Directora / Jefa UTP', username: 'utp', email: 'utp@apandi.cl', rut: '13.876.543-2', especialidad: 'Directora / Jefa Unidad Técnico-Pedagógica' },
-      { nombre_completo: 'Hernán Patricio Valdivia Montes', rol_codigo: 'SOSTENEDOR', rol_nombre: 'Sostenedor Institucional', username: 'sostenedor', email: 'sostenedor@apandi.cl', rut: '10.234.567-8', especialidad: 'Representante Legal / Sostenedor' },
-      { nombre_completo: 'Javiera Paz Morales Araya', rol_codigo: 'CONVIVENCIA', rol_nombre: 'Encargada de Convivencia Escolar', username: 'convivencia', email: 'convivencia@apandi.cl', rut: '16.890.123-4', especialidad: 'Trabajadora Social / Convivencia Escolar' },
-      { nombre_completo: 'Patricia Elena Gómez Díaz', rol_codigo: 'APODERADO', rol_nombre: 'Apoderado / Familia', username: 'pgomez.familia', email: 'pgomez.familia@gmail.com', rut: '12.345.678-5', especialidad: 'Apoderada Titular' },
-      { nombre_completo: 'Roberto Andrés Soto Valdés', rol_codigo: 'ADMIN', rol_nombre: 'Administrador Institucional', username: 'admin', email: 'admin@apandi.cl', rut: '15.432.198-K', especialidad: 'Administrador de Plataforma' }
-    ];
-    const accounts = rawAccounts.filter((acc) => acc.rol_codigo !== 'DOCENTE');
-
-    const currentEmail = this.api.user?.email || '';
-
-    grid.innerHTML = accounts
-      .map((acc) => {
-        const isCurrent = currentEmail && currentEmail.toLowerCase() === String(acc.email).toLowerCase();
-        return `
-          <div class="flex flex-col justify-between rounded-2xl border ${isCurrent ? 'border-teal-500 bg-teal-50/50' : 'border-slate-200 bg-slate-50/70'
-          } p-4 transition hover:border-teal-400">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="rounded-lg bg-teal-100 px-2.5 py-0.5 text-[11px] font-extrabold text-teal-900 uppercase">
-                  ${acc.rol_codigo}
-                </span>
-                ${isCurrent
-            ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">Sesión actual</span>`
-            : `<span class="font-mono text-[11px] text-slate-500">RUT ${acc.rut}</span>`
-          }
-              </div>
-              <h4 class="mt-2 font-bold text-slate-900 text-sm">${acc.nombre_completo}</h4>
-              <p class="text-xs text-slate-500">${acc.rol_nombre || acc.especialidad}</p>
-              <div class="mt-2.5 rounded-xl bg-white p-2.5 border border-slate-200/80 text-[11px] font-mono text-slate-700 space-y-0.5">
-                <div><strong>Usuario:</strong> ${acc.username}</div>
-                <div><strong>Correo:</strong> ${acc.email}</div>
-              </div>
-            </div>
-            <div class="mt-3 flex items-center gap-2 pt-2">
-              <button type="button" onclick="window.app.quickLogin('${acc.email}')"
-                class="flex-1 rounded-xl bg-[#087c78] hover:bg-[#066a67] px-3 py-2 text-xs font-semibold text-white shadow-xs transition">
-                Iniciar sesión rápido
-              </button>
-              <button type="button" onclick="window.app.fillLoginCredentials('${acc.email}')"
-                class="rounded-xl border border-slate-200 bg-white hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition">
-                Rellenar
-              </button>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+  unlockAuthenticatedShell() {
+    document.getElementById('authGateLoader')?.classList.add('hidden');
+    document.getElementById('loginScreen')?.classList.add('hidden');
+    const shell = document.getElementById('appShell');
+    if (shell) {
+      shell.classList.remove('hidden');
+      shell.removeAttribute('inert');
+      shell.removeAttribute('aria-hidden');
+    }
   }
 
-  async quickLogin(email) {
-    if (!email) return;
-    this.closeDevLoginModal();
-    const emailInput = document.getElementById('loginEmail');
-    const passInput = document.getElementById('loginPassword');
-    if (emailInput) emailInput.value = email;
-    if (passInput) passInput.value = 'Ap4nd1#S3cV4ult!2026_Cl';
-    await this.performLogin(email, 'Ap4nd1#S3cV4ult!2026_Cl');
+  handleUnauthorizedSession() {
+    this.students = [];
+    this.workshops = [];
+    this.documents = [];
+    this.users = [];
+    this.lockAppToLogin('Su sesión ha finalizado o expirado. Ingrese nuevamente sus credenciales.');
   }
 
   async performLogin(emailOrRut, password) {
     const errBox = document.getElementById('loginError');
     const btnSubmit = document.getElementById('loginSubmitBtn');
+    const remember = document.getElementById('loginRemember')?.checked ?? true;
     errBox?.classList.add('hidden');
 
     if (btnSubmit) {
@@ -1089,16 +909,7 @@ class SgiApandiApplication {
     }
 
     try {
-      const res = await this.api.request('auth/login', {
-        method: 'POST',
-        body: { emailOrRut, password }
-      });
-
-      this.api.token = res.token;
-      this.api.user = res.user;
-      localStorage.setItem('apandi_token', res.token);
-      localStorage.setItem('apandi_user', JSON.stringify(res.user));
-
+      const res = await this.api.login(emailOrRut, password, remember);
       await this.bootAuthenticatedSession();
       this.showToast(`Bienvenido/a, ${res.user.nombre_completo}`);
     } catch (err) {
@@ -1111,46 +922,160 @@ class SgiApandiApplication {
     } finally {
       if (btnSubmit) {
         btnSubmit.disabled = false;
-        btnSubmit.innerHTML = `
-          <span>Ingresar al sistema</span>
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-        `;
+        btnSubmit.innerHTML = '<span>Iniciar sesión</span>';
       }
     }
   }
 
-  logout() {
-    localStorage.removeItem('apandi_token');
-    localStorage.removeItem('apandi_user');
-    this.api.token = null;
-    this.api.user = null;
-    document.getElementById('loginScreen')?.classList.remove('hidden');
+  async logout() {
+    await this.api.logout();
+    this.students = [];
+    this.workshops = [];
+    this.documents = [];
+    this.users = [];
+    this.catalogs = {};
+    this.currentClinicalData = null;
+    this.currentFamilySummary = null;
+    this.lockAppToLogin('');
+    this.showToast('Sesión cerrada correctamente.');
+  }
+
+  async loadSystemCatalogs() {
+    const data = await this.api.getCatalogs();
+    this.catalogs = data.catalogos || {};
+    this.expedienteRequirements = data.requisitos_expediente || [];
+    this.rolesCatalog = data.roles || [];
+
+    const plantillaRows = this.getCatalogList('PLANTILLA_DOCUMENTO');
+    this.templates = plantillaRows.map((p) => ({
+      id: p.codigo,
+      short: p.meta?.short || p.codigo.toUpperCase(),
+      name: p.etiqueta,
+      description: p.descripcion || '',
+      color: p.meta?.color || 'bg-teal-50 text-teal-700',
+      sections: Array.isArray(p.meta?.sections) ? p.meta.sections : []
+    }));
+
+    this.populateDynamicCatalogSelects();
+  }
+
+  populateDynamicCatalogSelects() {
+    this.fillSelectFromCatalog('filterGroupSelect', 'GRUPO_FUNCIONAL', { includeAll: true, allValue: 'ALL', allLabel: 'Todos los grupos' });
+    this.fillSelectFromCatalog('filterStatusSelect', 'ESTADO_MATRICULA', { includeAll: true, allValue: 'ALL', allLabel: 'Todos los estados' });
+
+    this.fillSelectFromCatalog('newEstGenero', 'GENERO');
+    this.fillSelectFromCatalog('newEstGrupo', 'GRUPO_FUNCIONAL', { defaultValue: 'GRUPO_A' });
+    this.fillSelectFromCatalog('newEstEstado', 'ESTADO_MATRICULA', { defaultValue: 'activo' });
+
+    this.fillSelectFromCatalog('courseTypeSelect', 'TIPO_CURSO', { defaultValue: 'BASICO_COMBINADO' });
+    this.fillSelectFromCatalog('gradeTipoSelect', 'TIPO_EVALUACION', { defaultValue: 'CUANTITATIVA' });
+    this.fillSelectFromCatalog('gradeLogroSelect', 'NIVEL_LOGRO', { defaultValue: 'LOGRADO' });
+
+    this.fillSelectFromCatalog('evalDimension', 'DIMENSION_FORMATIVA', { defaultValue: 'TECNICA_VOCACIONAL' });
+    this.fillSelectFromCatalog('evalTipoSelect', 'TIPO_EVALUACION', { defaultValue: 'CUALITATIVA_FUNCIONAL' });
+    this.fillSelectFromCatalog('evalLogro', 'NIVEL_LOGRO', { defaultValue: 'LOGRADO' });
+
+    this.fillSelectFromCatalog('paciTipoSelect', 'TIPO_ADECUACION', { defaultValue: 'INTEGRAL' });
+    this.fillSelectFromCatalog('actaUploadTipoAdec', 'TIPO_ADECUACION', { defaultValue: 'ADECUACION_INTELECTUAL_PACI' });
+    this.fillSelectFromCatalog('d170EstadoSelect', 'ESTADO_DOCUMENTO_EXP', { defaultValue: 'CARGADO_VIGENTE' });
+    this.fillSelectFromCatalog('certTipoSelect', 'TIPO_CERTIFICADO', { defaultValue: 'PROMOCION_BASICA' });
+
+    this.fillSelectFromCatalog('convivenciaTipo', 'TIPO_INTERVENCION_CONV', { defaultValue: 'CONTENCION_PREVENTIVA' });
+    this.fillSelectFromCatalog('convivenciaEstado', 'ESTADO_INTERVENCION_CONV', { defaultValue: 'CONTENIDA_RESUELTA' });
+
+    const roleSel = document.getElementById('newUserRole');
+    if (roleSel && this.rolesCatalog.length > 0) {
+      roleSel.innerHTML = this.rolesCatalog
+        .map((r) => `<option value="${String(r.codigo).toLowerCase()}">${r.nombre}</option>`)
+        .join('');
+    }
+
+    this.syncAllSearchableSelects();
+  }
+
+  initAppWizards() {
+    if (typeof window.ApandiWizard !== 'function') return;
+
+    this.wizards.student = new window.ApandiWizard({
+      dialogId: 'newStudentModal',
+      formId: 'newStudentForm',
+      steps: [
+        {
+          title: 'Identificación',
+          validate: () => {
+            const rut = document.getElementById('newEstRut')?.value.trim() || '';
+            if (!window.ApandiCrypto.isValidRut(rut)) {
+              return 'El RUT ingresado no es válido. Verifique el dígito verificador.';
+            }
+            return '';
+          }
+        },
+        { title: 'Curso y nivel' },
+        { title: 'Familia y contacto' },
+        { title: 'Antecedentes y apoyos' }
+      ],
+      onFinish: () => this.submitNewStudent()
+    });
+
+    this.wizards.evaluation = new window.ApandiWizard({
+      dialogId: 'evalWizardDialog',
+      formId: 'evalForm',
+      steps: [
+        { title: 'Estudiante y área' },
+        { title: 'Valoración' },
+        { title: 'Observaciones' }
+      ],
+      onFinish: () => this.submitEvaluation()
+    });
+
+    this.wizards.paci = new window.ApandiWizard({
+      dialogId: 'paciWizardDialog',
+      formId: 'paciWizardForm',
+      steps: [
+        { title: 'Modalidad' },
+        { title: 'Acceso y objetivos' },
+        { title: 'Evaluación diferenciada' }
+      ],
+      onFinish: () => this.submitPaciWizard()
+    });
+
+    if (document.getElementById('pidForm')) {
+      this.wizards.pid = new window.ApandiWizard({
+        dialogId: null,
+        formId: 'pidForm',
+        steps: [
+          { title: 'Curso y objetivo' },
+          { title: 'Estrategias A y B' },
+          { title: 'Recursos y firma' }
+        ],
+        onFinish: () => this.submitPidClass()
+      });
+    }
   }
 
   async bootAuthenticatedSession() {
-    if (!this.api.token || !this.api.user) {
-      document.getElementById('loginScreen')?.classList.remove('hidden');
+    document.getElementById('authGateLoader')?.classList.remove('hidden');
+    try {
+      await this.api.me(true);
+    } catch {
+      this.api.clearSession();
+      this.lockAppToLogin('');
       return;
     }
 
-    if (String(this.api.user.rol_codigo || '').toUpperCase() === 'DOCENTE') {
-      await this.quickLogin('jfuentes@apandi.cl');
-      return;
-    }
-
-    document.getElementById('loginScreen')?.classList.add('hidden');
+    this.unlockAuthenticatedShell();
 
     const u = this.api.user;
     const cfg = this.getRoleConfig();
 
     const roleBadge = document.getElementById('headerRoleBadge');
-    if (roleBadge) roleBadge.textContent = u.rol_codigo;
+    if (roleBadge) roleBadge.textContent = u.rol_nombre || u.rol_codigo;
 
     const sbName = document.getElementById('sidebarUserName');
     if (sbName) sbName.textContent = u.nombre_completo;
 
     const sbRole = document.getElementById('sidebarUserRole');
-    if (sbRole) sbRole.textContent = `${u.rol_codigo} | ${u.rol_nombre || u.especialidad || cfg.label}`;
+    if (sbRole) sbRole.textContent = u.rol_nombre || u.especialidad || cfg.label;
 
     const sbInitials = document.getElementById('sidebarUserInitials');
     if (sbInitials) sbInitials.textContent = this.getInitials(u.nombre_completo);
@@ -1160,10 +1085,16 @@ class SgiApandiApplication {
 
     const settingsSummary = document.getElementById('settingsUserSummary');
     if (settingsSummary) {
-      settingsSummary.textContent = `Sesión iniciada como ${u.nombre_completo} (${u.email || u.username}) con perfil ${u.rol_codigo} (${cfg.label}). Sesión activa por 8 horas con bloqueo automático ante intentos fallidos.`;
+      settingsSummary.textContent = `Sesión activa como ${u.nombre_completo} (${u.email}) — Perfil: ${u.rol_nombre || cfg.label}.`;
     }
 
     this.applyRolePermissionsUI();
+
+    try {
+      await this.loadSystemCatalogs();
+    } catch (err) {
+      this.showToast(`No fue posible cargar los catálogos del sistema: ${err.message}`, 'error');
+    }
 
     await this.loadStudentsAndWorkshops();
     await this.loadSpacesAndSosConfig();
@@ -1197,6 +1128,10 @@ class SgiApandiApplication {
       }
     }
 
+    if (typeof this.initNormativeModule === 'function') {
+      await this.initNormativeModule();
+    }
+
     this.renderDashboardFigmaWidgets();
     this.switchTab(cfg.defaultTab);
   }
@@ -1219,15 +1154,16 @@ class SgiApandiApplication {
     document.getElementById(tabId)?.classList.remove('hidden');
 
     const pageTitles = {
-      'tab-sostenedor': 'Resumen Ejecutivo Sostenedor y Subvenciones',
+      'tab-sostenedor': 'Resumen Ejecutivo Sostenedor',
       'tab-dashboard': 'Panel General',
       'tab-estudiantes': 'Estudiantes',
+      'tab-cursos': 'Cursos y Niveles Formativos',
       'tab-buscar-rut': 'Buscar por RUT',
       'tab-documentos': 'Documentación Institucional',
-      'tab-libro': 'Libro de Clases Digital (PID)',
-      'tab-clinico': 'Expediente Clínico y PIE',
-      'tab-paec': 'Convivencia Escolar (PAEC y SOS)',
-      'tab-apoderados': 'Portal Familia e Informes PDF',
+      'tab-libro': 'Libro de Clases Digital',
+      'tab-clinico': 'Expediente Clínico y Apoyos',
+      'tab-paec': 'Convivencia y Contención Emocional',
+      'tab-apoderados': 'Portal Familia e Informes',
       'tab-auditoria': 'Administración y Cuentas del Equipo',
       'tab-configuracion': 'Configuración'
     };
@@ -1254,6 +1190,10 @@ class SgiApandiApplication {
       this.renderDashboardFigmaWidgets();
     } else if (tabId === 'tab-estudiantes') {
       this.renderStudentsModule();
+    } else if (tabId === 'tab-cursos' && typeof this.loadCoursesModule === 'function') {
+      this.loadCoursesModule();
+    } else if (tabId === 'tab-libro' && typeof this.loadNormativeBookTabs === 'function') {
+      this.loadNormativeBookTabs();
     } else if (tabId === 'tab-documentos') {
       this.renderDocumentsModule();
     } else if (tabId === 'tab-auditoria') {
@@ -1269,17 +1209,25 @@ class SgiApandiApplication {
     const map = {
       'book-pid': 'btnSubtabPid',
       'book-asistencia': 'btnSubtabAsist',
-      'book-evaluaciones': 'btnSubtabEval'
+      'book-evaluaciones': 'btnSubtabEval',
+      'book-calificaciones': 'btnSubtabCalif',
+      'book-actas-certificados': 'btnSubtabActas'
     };
     Object.entries(map).forEach(([panel, btnId]) => {
       const btn = document.getElementById(btnId);
       if (!btn) return;
       if (panel === subtabId) {
-        btn.className = 'book-subtab bg-white text-teal-900 shadow-sm px-3.5 py-2 rounded-lg transition font-extrabold';
+        btn.className = 'book-subtab bg-white text-teal-900 shadow-sm px-3 py-2 rounded-lg transition font-extrabold';
       } else {
-        btn.className = 'book-subtab text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-lg transition font-bold';
+        btn.className = 'book-subtab text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg transition font-bold';
       }
     });
+
+    if (subtabId === 'book-calificaciones' && typeof this.loadGradesModule === 'function') {
+      this.loadGradesModule();
+    } else if (subtabId === 'book-actas-certificados' && typeof this.loadActasAndCertificatesModule === 'function') {
+      this.loadActasAndCertificatesModule();
+    }
   }
 
   handleGlobalSearch(query) {
@@ -1359,9 +1307,9 @@ class SgiApandiApplication {
             <p class="mt-1 text-xs text-slate-500">Base de cálculo subvención mensual</p>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Cobertura PIE</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Cobertura de apoyos</p>
             <p class="mt-2 text-3xl font-extrabold text-slate-900">${kpi.cobertura_pie_pct || 100}%</p>
-            <p class="mt-1 text-xs text-teal-700 font-semibold">${pidFirmadas} clases PID con firma electrónica PIN</p>
+            <p class="mt-1 text-xs text-teal-700 font-semibold">${pidFirmadas} clases registradas y visadas</p>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Dotación Multidisciplinaria</p>
@@ -1378,7 +1326,7 @@ class SgiApandiApplication {
             const cap = Number(t.capacidad_maxima || 15);
             const inscr = Number(t.inscritos ?? t.matriculados ?? 0);
             const pct = Math.min(100, Math.round((inscr / Math.max(cap, 1)) * 100));
-            const cleanNivel = String(t.nivel_decreto || '').replace(/\s*\(Decreto[^)]*\)/gi, '');
+            const cleanNivel = String(t.nivel_decreto || '').trim();
             return `
               <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
                 <div class="flex items-center justify-between">
@@ -1474,17 +1422,17 @@ class SgiApandiApplication {
 
     const roleDescriptions = {
       MONITOR:
-        'Panel Operativo de Taller Laboral • Control de asistencia diaria por checkbox, grupos funcionales (A/B) y seguridad PAEC en sala.',
+        'Panel Operativo de Taller • Control de asistencia diaria, grupos funcionales y acompañamiento en sala.',
       ESPECIALISTA_PIE:
-        'Panel Multiprofesional PIE • Gestión de expedientes clínicos, Planes de Apoyo Individual (PAI/PACI), reevaluaciones y protocolos PAEC.',
+        'Panel Multiprofesional • Gestión de expedientes clínicos, planes de apoyo, reevaluaciones y documentación.',
       CONVIVENCIA:
-        'Panel de Convivencia Escolar • Monitoreo de protocolos PAEC, alertas SOS en aula, bitácora de intervenciones y retención escolar.',
+        'Panel de Convivencia Escolar • Monitoreo de protocolos de contención, alertas en aula, bitácora y retención escolar.',
       DIRECTOR_UTP:
-        'Panel de Dirección y UTP • Supervisión técnico-pedagógica, asistencia institucional, visación de Libro Digital PID y cobertura PIE.',
+        'Panel de Dirección y UTP • Supervisión técnico-pedagógica, asistencia institucional y libro de clases digital.',
       ADMIN:
-        'Panel de Administración Institucional • Gestión de cuentas del equipo, salas y espacios del recinto, base estudiantil y seguridad.',
+        'Panel de Administración Institucional • Gestión de cuentas del equipo, salas y espacios del recinto y base estudiantil.',
       SOSTENEDOR:
-        'Panel Ejecutivo de Sostenedor • Control de matrícula oficial, asistencia declarada para subvención, dotación y capacidad por taller.'
+        'Panel Ejecutivo de Sostenedor • Control de matrícula oficial, asistencia institucional, dotación y capacidad por curso.'
     };
     const descEl = document.getElementById('welcomeRoleDescription');
     if (descEl) {
@@ -1517,7 +1465,7 @@ class SgiApandiApplication {
             onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
           },
           {
-            title: 'Grupos Funcionales de Aula',
+            title: 'Planificación diaria de clases',
             value: `${groupACount} A  |  ${groupBCount} B`,
             note: 'Actividades diversificadas en taller práctico',
             colorClass: 'bg-sky-50 text-sky-700',
@@ -1525,9 +1473,9 @@ class SgiApandiApplication {
             onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-pid')"
           },
           {
-            title: 'Protocolos PAEC & SOS Sala',
+            title: 'Protocolos de contención en sala',
             value: `${total} Activos`,
-            note: 'Acompañamiento emocional y botón SOS disponible',
+            note: 'Acompañamiento emocional y asistencia prioritaria disponible',
             colorClass: 'bg-amber-50 text-amber-700',
             icon: SVG_ICONS.shield,
             onClick: "window.app.switchTab('tab-paec')"
@@ -1536,33 +1484,33 @@ class SgiApandiApplication {
       } else if (roleCode === 'ESPECIALISTA_PIE') {
         kpiCards = [
           {
-            title: 'Expedientes Clínicos PIE',
+            title: 'Expedientes clínicos',
             value: `${total}`,
-            note: '100% con diagnóstico e intervención multiprofesional',
+            note: 'Con diagnóstico e intervención multiprofesional',
             colorClass: 'bg-teal-50 text-teal-700',
             icon: SVG_ICONS.heart,
             onClick: "window.app.switchTab('tab-clinico')"
           },
           {
-            title: 'Planes PAI / PACI Vigentes',
+            title: 'Planes de apoyo y adecuación',
             value: `${total}`,
-            note: `${groupBCount} con adecuación Grupo B • ${groupACount} en Grupo A`,
+            note: `${groupBCount} en Grupo B • ${groupACount} en Grupo A`,
             colorClass: 'bg-sky-50 text-sky-700',
             icon: SVG_ICONS.doc,
             onClick: "window.app.switchTab('tab-documentos')"
           },
           {
-            title: 'Protocolos PAEC y Guardia SOS',
+            title: 'Protocolos de acompañamiento',
             value: `${total} Alumnos`,
-            note: 'Estrategias de contención etapa 1, 2 y 3 activas',
+            note: 'Estrategias de contención preventiva y seguimiento activas',
             colorClass: 'bg-rose-50 text-rose-700',
             icon: SVG_ICONS.shield,
             onClick: "window.app.switchTab('tab-paec')"
           },
           {
-            title: 'Próximas Reevaluaciones PIE',
+            title: 'Próximas reevaluaciones',
             value: `${upcoming.length}`,
-            note: 'Fechas programadas en calendario clínico semestral',
+            note: 'Fechas programadas en calendario semestral',
             colorClass: 'bg-amber-50 text-amber-700',
             icon: SVG_ICONS.clock,
             onClick: "window.app.switchTab('tab-estudiantes')"
@@ -1571,15 +1519,15 @@ class SgiApandiApplication {
       } else if (roleCode === 'CONVIVENCIA') {
         kpiCards = [
           {
-            title: 'Planes PAEC en Seguimiento',
+            title: 'Planes de acompañamiento vigentes',
             value: `${total}`,
-            note: 'Acuerdos de co-responsabilidad familiar vigentes',
+            note: 'Acuerdos de corresponsabilidad familiar vigentes',
             colorClass: 'bg-teal-50 text-teal-700',
             icon: SVG_ICONS.heart,
             onClick: "window.app.switchTab('tab-paec')"
           },
           {
-            title: 'Retención y Asistencia Hoy',
+            title: 'Retención y asistencia hoy',
             value: `${attendancePctToday}%`,
             note: `${presentToday} presentes • ${absentToday} ausentes en monitoreo`,
             colorClass: 'bg-emerald-50 text-emerald-700',
@@ -1587,17 +1535,17 @@ class SgiApandiApplication {
             onClick: "window.app.switchTab('tab-estudiantes')"
           },
           {
-            title: 'Salas con Cobertura SOS',
+            title: 'Espacios monitoreados',
             value: `${spacesCount} Espacios`,
-            note: 'Monitoreo de alertas de desregulación en recinto',
+            note: 'Cobertura de atención prioritaria en el recinto',
             colorClass: 'bg-rose-50 text-rose-700',
             icon: SVG_ICONS.alert,
             onClick: "window.app.switchTab('tab-paec')"
           },
           {
-            title: 'Vinculación Familia & Informes',
+            title: 'Vinculación con familias',
             value: `${total} Familias`,
-            note: 'Comunicación y seguimiento psicosocial activo',
+            note: 'Comunicación e informes semestrales activos',
             colorClass: 'bg-sky-50 text-sky-700',
             icon: SVG_ICONS.users,
             onClick: "window.app.switchTab('tab-apoderados')"
@@ -1657,9 +1605,9 @@ class SgiApandiApplication {
             onClick: "window.app.switchTab('tab-sostenedor')"
           },
           {
-            title: 'Dotación y Personal Activo',
+            title: 'Dotación y personal activo',
             value: `${activeUsersCount} Funcionarios`,
-            note: 'Equipo directivo, monitores, especialistas PIE y convivencia',
+            note: 'Equipo directivo, docentes, especialistas y convivencia',
             colorClass: 'bg-sky-50 text-sky-700',
             icon: SVG_ICONS.shield,
             onClick: "window.app.switchTab('tab-auditoria')"
@@ -1693,7 +1641,7 @@ class SgiApandiApplication {
             onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
           },
           {
-            title: 'Próximas Reevaluaciones PIE',
+            title: 'Próximas reevaluaciones',
             value: `${upcoming.length}`,
             note: 'Seguimiento técnico-pedagógico y diagnóstico al día',
             colorClass: 'bg-amber-50 text-amber-700',
@@ -1701,9 +1649,9 @@ class SgiApandiApplication {
             onClick: "window.app.switchTab('tab-clinico')"
           },
           {
-            title: 'Planes e Informes Emitidos',
+            title: 'Planes e informes emitidos',
             value: `${Math.max(totalDocs, total)}`,
-            note: 'PAI, PACI, PAEC e Informes para la Familia',
+            note: 'Planes de apoyo, adecuaciones e informes familiares',
             colorClass: 'bg-sky-50 text-sky-700',
             icon: SVG_ICONS.doc,
             onClick: "window.app.switchTab('tab-documentos')"
@@ -1732,32 +1680,43 @@ class SgiApandiApplication {
         .join('');
     }
 
-    // 2. Distribución por curso / taller laboral
+    // 2. Distribución por curso / taller laboral (compacta + detalle en modal)
     const distBox = document.getElementById('dashboardCourseDistribution');
     if (distBox) {
       const byCourseMap = new Map();
       this.students.forEach((s) => {
-        const key = `${s.course} - ${s.workshop}`;
-        byCourseMap.set(key, (byCourseMap.get(key) || 0) + 1);
+        const key = String(s.id_taller || s.workshop || s.course);
+        const entry = byCourseMap.get(key) || {
+          idTaller: s.id_taller,
+          label: s.workshop || s.course || 'Curso asignado',
+          students: []
+        };
+        entry.students.push(s);
+        byCourseMap.set(key, entry);
       });
-      const byCourse = Array.from(byCourseMap.entries()).sort((a, b) => b[1] - a[1]);
+      const byCourse = Array.from(byCourseMap.values()).sort((a, b) => b.students.length - a.students.length);
 
       if (byCourse.length === 0) {
         distBox.innerHTML = `<div class="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Aún no hay estudiantes registrados.</div>`;
       } else {
         distBox.innerHTML = byCourse
-          .map(([courseLabel, count]) => {
+          .map((group) => {
+            const count = group.students.length;
             const pct = Math.min(100, Math.round((count / Math.max(total, 1)) * 100));
             return `
-              <div>
-                <div class="mb-1.5 flex justify-between text-sm">
-                  <span class="font-medium text-slate-700">${courseLabel}</span>
-                  <span class="font-semibold text-slate-900">${count} estudiante${count === 1 ? '' : 's'} (${pct}%)</span>
+              <button type="button" onclick="window.app.openDashboardCourseRoster('${String(group.idTaller || '')}')"
+                class="w-full text-left rounded-xl border border-transparent hover:border-teal-200 hover:bg-teal-50/40 p-2.5 -mx-2.5 transition group">
+                <div class="mb-1.5 flex items-center justify-between gap-2 text-sm">
+                  <span class="font-medium text-slate-800 group-hover:text-teal-900 truncate">${group.label}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-semibold text-slate-900">${count} (${pct}%)</span>
+                    <span class="text-xs font-semibold text-teal-700 opacity-80 group-hover:opacity-100">Ver nómina</span>
+                  </div>
                 </div>
-                <div class="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100">
                   <div class="h-full rounded-full bg-[#15928d] transition-all duration-500" style="width: ${pct}%"></div>
                 </div>
-              </div>
+              </button>
             `;
           })
           .join('');
@@ -1802,8 +1761,8 @@ class SgiApandiApplication {
           })
           .join('');
       } else if (roleCode === 'ADMIN' || roleCode === 'SOSTENEDOR') {
-        if (secTitle) secTitle.textContent = 'Salas y Talleres Registrados en el Recinto';
-        if (secSub) secSub.textContent = 'Infraestructura activa y catálogo de ubicaciones SOS';
+        if (secTitle) secTitle.textContent = 'Salas y talleres registrados';
+        if (secSub) secSub.textContent = 'Infraestructura activa y espacios del recinto';
         const spaces = (this.configuredSpaces || []).slice(0, 5);
         reevalBox.innerHTML =
           spaces
@@ -1825,7 +1784,7 @@ class SgiApandiApplication {
             .join('') ||
           `<p class="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">Sin salas registradas.</p>`;
       } else if (roleCode === 'CONVIVENCIA') {
-        if (secTitle) secTitle.textContent = 'Protocolos PAEC y Acompañamiento Activo';
+        if (secTitle) secTitle.textContent = 'Protocolos de acompañamiento activo';
         if (secSub) secSub.textContent = 'Estudiantes con plan de regulación emocional vigente';
         reevalBox.innerHTML = this.students
           .slice(0, 5)
@@ -1836,17 +1795,17 @@ class SgiApandiApplication {
               class="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3 text-left transition hover:border-teal-200 hover:bg-teal-50/40">
               <div>
                 <p class="text-sm font-semibold text-slate-900">${s.fullName}</p>
-                <p class="text-xs text-slate-500">${s.workshop} • SOS: ${s.profesional_sos_nombre || 'Equipo PIE'}</p>
+                <p class="text-xs text-slate-500">${s.workshop} • Apoyo: ${s.profesional_sos_nombre || 'Equipo de apoyo'}</p>
               </div>
               <span class="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-                PAEC Activo
+                Plan activo
               </span>
             </button>
           `
           )
           .join('');
       } else {
-        if (secTitle) secTitle.textContent = 'Próximas reevaluaciones PIE';
+        if (secTitle) secTitle.textContent = 'Próximas reevaluaciones';
         if (secSub) secSub.textContent = 'Fechas programadas por el equipo multiprofesional';
         if (upcoming.length === 0) {
           reevalBox.innerHTML = `<p class="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">Sin reevaluaciones próximas registradas.</p>`;
@@ -1880,17 +1839,17 @@ class SgiApandiApplication {
       if (roleCode === 'MONITOR' || roleCode === 'DOCENTE') {
         actions = [
           {
-            label: 'Pasar asistencia por Checkbox',
+            label: 'Registrar asistencia diaria',
             icon: SVG_ICONS.check,
             onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
           },
           {
-            label: 'Registrar clase PID con PIN',
+            label: 'Registrar planificación de clase',
             icon: SVG_ICONS.book,
             onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-pid')"
           },
           {
-            label: 'Ver protocolos PAEC del taller',
+            label: 'Protocolos de contención en aula',
             icon: SVG_ICONS.shield,
             onClick: "window.app.switchTab('tab-paec')"
           },
@@ -1903,17 +1862,17 @@ class SgiApandiApplication {
       } else if (roleCode === 'ESPECIALISTA_PIE') {
         actions = [
           {
-            label: 'Abrir Expediente Clínico PIE',
+            label: 'Abrir expediente clínico',
             icon: SVG_ICONS.heart,
             onClick: "window.app.switchTab('tab-clinico')"
           },
           {
-            label: 'Emitir documento PAI / PACI',
+            label: 'Emitir plan o informe',
             icon: SVG_ICONS.doc,
             onClick: "window.app.switchTab('tab-documentos')"
           },
           {
-            label: 'Protocolos PAEC y Bitácora SOS',
+            label: 'Acompañamiento y bitácora',
             icon: SVG_ICONS.shield,
             onClick: "window.app.switchTab('tab-paec')"
           },
@@ -1926,17 +1885,17 @@ class SgiApandiApplication {
       } else if (roleCode === 'CONVIVENCIA') {
         actions = [
           {
-            label: 'Registrar intervención PAEC',
+            label: 'Registrar intervención',
             icon: SVG_ICONS.heart,
             onClick: "window.app.switchTab('tab-paec')"
           },
           {
-            label: 'Activar Alerta SOS en Aula',
+            label: 'Activar asistencia prioritaria',
             icon: SVG_ICONS.alert,
             onClick: 'window.app.openSosModal()'
           },
           {
-            label: 'Portal Familia e Informes PDF',
+            label: 'Portal familias e informes',
             icon: SVG_ICONS.users,
             onClick: "window.app.switchTab('tab-apoderados')"
           },
@@ -1949,22 +1908,22 @@ class SgiApandiApplication {
       } else if (roleCode === 'ADMIN' || roleCode === 'SOSTENEDOR') {
         actions = [
           {
-            label: 'Configurar Salas y Espacios SOS',
+            label: 'Configurar salas y espacios',
             icon: SVG_ICONS.building,
             onClick: 'window.app.openSpacesConfiguration()'
           },
           {
-            label: 'Gestionar Cuentas del Equipo',
+            label: 'Gestionar cuentas del equipo',
             icon: SVG_ICONS.users,
             onClick: "window.app.switchTab('tab-auditoria')"
           },
           {
-            label: 'Gobierno, Matrícula y Dotación',
+            label: 'Matrícula y dotación',
             icon: SVG_ICONS.shield,
             onClick: "window.app.switchTab('tab-sostenedor')"
           },
           {
-            label: 'Base de Estudiantes y Excel',
+            label: 'Nómina de estudiantes',
             icon: SVG_ICONS.doc,
             onClick: "window.app.switchTab('tab-estudiantes')"
           }
@@ -1972,17 +1931,17 @@ class SgiApandiApplication {
       } else {
         actions = [
           {
-            label: 'Supervisar Libro de Clases Digital',
+            label: 'Supervisar libro de clases',
             icon: SVG_ICONS.book,
             onClick: "window.app.switchTab('tab-libro')"
           },
           {
-            label: 'Revisar Expedientes Clínicos PIE',
+            label: 'Revisar expedientes clínicos',
             icon: SVG_ICONS.heart,
             onClick: "window.app.switchTab('tab-clinico')"
           },
           {
-            label: 'Emitir Documentación PAI / PACI',
+            label: 'Emitir documentación',
             icon: SVG_ICONS.doc,
             onClick: "window.app.switchTab('tab-documentos')"
           },
@@ -2034,42 +1993,26 @@ class SgiApandiApplication {
         if (outTime) outTime.textContent = '--:--:--';
       }
 
+      this.staffAttendanceHistory = data.historial_reloj || [];
       const histBox = document.getElementById('staffAttendanceHistoryList');
-      if (histBox && data.historial_reloj) {
-        histBox.innerHTML = data.historial_reloj
-          .map(
-            (r) => `
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-              <div>
-                <div class="font-bold text-slate-900">${r.funcionario_nombre}</div>
-                <div class="text-[11px] text-slate-500">${r.especialidad || r.rol_codigo} | ${r.metodo_marcaje}</div>
-              </div>
-              <div class="text-right font-mono">
-                <span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[11px]">Entrada: ${r.hora_entrada || '--:--'}</span>
-                ${r.hora_salida ? `<span class="block text-[10px] text-slate-500 mt-0.5">Salida: ${r.hora_salida}</span>` : ''}
-              </div>
-            </div>
-          `
-          )
-          .join('');
-      }
-
-      const dias = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-      const schedBox = document.getElementById('staffScheduleList');
-      if (schedBox) {
-        if (!data.horarios || data.horarios.length === 0) {
-          schedBox.innerHTML = `<div class="col-span-2 p-4 rounded-xl bg-slate-50 text-slate-500">Jornada transversal de supervisión y apoyo multidisciplinario PIE/UTP (08:00 a 17:30 hrs).</div>`;
+      if (histBox) {
+        if (!this.staffAttendanceHistory.length) {
+          histBox.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 text-slate-500">Sin marcajes registrados hoy.</div>`;
         } else {
-          schedBox.innerHTML = data.horarios
+          histBox.innerHTML = this.staffAttendanceHistory
             .map(
-              (h) => `
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-teal-900">${dias[h.dia_semana]}</span>
-                  <span class="font-mono text-[11px] bg-teal-100 text-teal-900 px-2 py-0.5 rounded font-bold">${h.hora_inicio.slice(0, 5)} - ${h.hora_fin.slice(0, 5)}</span>
+              (r, idx) => `
+              <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="font-semibold text-slate-900 truncate">${r.funcionario_nombre}</div>
                 </div>
-                <p class="font-semibold text-slate-800 mt-1.5">${h.bloque_nombre}</p>
-                <span class="text-[11px] text-slate-500 mt-1">${h.taller_nombre} | ${h.sala_ubicacion || 'Sala T1'}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-mono bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[11px]">${r.hora_entrada || '--:--'}</span>
+                  <button type="button" onclick="window.app.openStaffAttendanceDetail(${idx})"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                    Ver detalle
+                  </button>
+                </div>
               </div>
             `
             )
@@ -2077,34 +2020,174 @@ class SgiApandiApplication {
         }
       }
 
-      const notifBox = document.getElementById('utpNotificationsList');
-      if (notifBox && data.notificaciones) {
-        notifBox.innerHTML = data.notificaciones
-          .map((n) => {
-            const isSOS = n.tipo === 'ALERTA_SOS';
-            const isAbsence = n.tipo === 'ALERTA_INASISTENCIA';
-            const style = isSOS
-              ? 'bg-red-50 border-red-300 text-red-950'
-              : isAbsence
-                ? 'bg-amber-50 border-amber-300 text-amber-950'
-                : 'bg-teal-50/70 border-teal-200 text-slate-800';
-            return `
-              <div class="p-3.5 rounded-xl border ${style} text-xs space-y-1">
-                <div class="flex items-center justify-between font-extrabold">
-                  <span class="inline-flex items-center gap-1.5">${isSOS || isAbsence ? SVG_ICONS.alert : SVG_ICONS.shield} ${n.titulo}</span>
-                  <span class="text-[10px] font-mono opacity-75">${n.created_at || 'Hoy'}</span>
+      const dias = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+      this.staffSchedule = data.horarios || [];
+      const schedBox = document.getElementById('staffScheduleList');
+      if (schedBox) {
+        if (!this.staffSchedule.length) {
+          schedBox.innerHTML = `<div class="col-span-2 p-3.5 rounded-xl bg-slate-50 text-slate-600">Jornada transversal de supervisión y apoyo (08:00 a 17:30 hrs).</div>`;
+        } else {
+          const preview = this.staffSchedule.slice(0, 2);
+          schedBox.innerHTML =
+            preview
+              .map(
+                (h) => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="font-bold text-teal-900">${dias[h.dia_semana]}</span>
+                    <p class="font-semibold text-slate-800 truncate">${h.bloque_nombre}</p>
+                  </div>
+                  <span class="font-mono text-[11px] bg-teal-100 text-teal-900 px-2 py-0.5 rounded font-bold shrink-0">${h.hora_inicio.slice(0, 5)}-${h.hora_fin.slice(0, 5)}</span>
                 </div>
-                <p class="leading-relaxed opacity-90">${n.mensaje}</p>
-              </div>
-            `;
-          })
-          .join('');
+              `
+              )
+              .join('') +
+            (this.staffSchedule.length > 2
+              ? `<div class="col-span-full flex justify-end">
+                  <button type="button" onclick="window.app.openFullScheduleModal()"
+                    class="text-xs font-semibold text-teal-700 hover:underline">Ver horario completo (${this.staffSchedule.length} bloques)</button>
+                </div>`
+              : '');
+        }
+      }
+
+      this.utpNotifications = data.notificaciones || [];
+      const notifBox = document.getElementById('utpNotificationsList');
+      if (notifBox) {
+        if (!this.utpNotifications.length) {
+          notifBox.innerHTML = `<div class="p-3.5 rounded-xl bg-slate-50 text-slate-500 text-xs">Sin notificaciones pendientes.</div>`;
+        } else {
+          notifBox.innerHTML = this.utpNotifications
+            .map((n, idx) => {
+              const isSOS = n.tipo === 'ALERTA_SOS';
+              const isAbsence = n.tipo === 'ALERTA_INASISTENCIA';
+              const style = isSOS
+                ? 'bg-red-50 border-red-200 text-red-950'
+                : isAbsence
+                  ? 'bg-amber-50 border-amber-200 text-amber-950'
+                  : 'bg-teal-50/70 border-teal-200 text-slate-800';
+              return `
+                <div class="px-3.5 py-2.5 rounded-xl border ${style} text-xs flex items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1 flex items-center gap-2">
+                    <span class="shrink-0">${isSOS || isAbsence ? SVG_ICONS.alert : SVG_ICONS.shield}</span>
+                    <span class="font-semibold truncate">${n.titulo}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="hidden sm:inline text-[10px] font-mono opacity-75">${String(n.created_at || 'Hoy').slice(0, 10)}</span>
+                    <button type="button" onclick="window.app.openNotificationDetail(${idx})"
+                      class="rounded-lg border border-slate-300/70 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                      Ver detalle
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
       }
 
       this.renderDashboardCharts();
     } catch (err) {
       console.warn('Error cargando RRHH:', err.message);
     }
+  }
+
+  openDashboardCourseRoster(idTallerRaw) {
+    const list = this.students.filter((s) => String(s.id_taller || '') === String(idTallerRaw));
+    const workshop = this.workshops.find((w) => String(w.id_taller) === String(idTallerRaw));
+    const rows = list
+      .map(
+        (s) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 truncate">${s.fullName}</p>
+            <p class="text-[11px] text-slate-500">RUT ${s.rut} • ${s.nivel_educativo_individual || s.level || 'Nivel asignado'}</p>
+          </div>
+          <button type="button" onclick="window.app.closeDetailDialog(); window.app.viewStudentProfile(${s.id_estudiante});"
+            class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-50 shrink-0">
+            Ver ficha
+          </button>
+        </div>
+      `
+      )
+      .join('');
+
+    this.openDetailDialog({
+      eyebrow: 'Distribución por curso y taller',
+      title: workshop?.nombre || list[0]?.workshop || 'Nómina del curso',
+      subtitle: `${list.length} estudiante${list.length === 1 ? '' : 's'} matriculados`,
+      bodyHtml: `<div class="space-y-2">${rows || '<p class="text-slate-500">Sin estudiantes registrados.</p>'}</div>`,
+      footerHtml: `<button type="button" onclick="window.app.closeDetailDialog(); window.app.switchTab('tab-estudiantes');"
+        class="rounded-xl bg-[#087c78] hover:bg-[#066a67] px-4 py-2 font-semibold text-white">Ir a Base de estudiantes</button>`
+    });
+  }
+
+  openNotificationDetail(idx) {
+    const n = (this.utpNotifications || [])[idx];
+    if (!n) return;
+    const footer = n.id_estudiante
+      ? `<button type="button" onclick="window.app.closeDetailDialog(); window.app.viewStudentProfile(${n.id_estudiante});"
+          class="rounded-xl bg-[#087c78] hover:bg-[#066a67] px-4 py-2 font-semibold text-white">Ver ficha del estudiante</button>`
+      : `<button type="button" onclick="window.app.closeDetailDialog()"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`;
+
+    this.openDetailDialog({
+      eyebrow: 'Aviso institucional',
+      title: n.titulo || 'Notificación académica',
+      subtitle: n.created_at || 'Registro reciente',
+      bodyHtml: `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800 leading-relaxed">${n.mensaje || 'Sin detalle adicional.'}</div>`,
+      footerHtml: footer
+    });
+  }
+
+  openStaffAttendanceDetail(idx) {
+    const r = (this.staffAttendanceHistory || [])[idx];
+    if (!r) return;
+    this.openDetailDialog({
+      eyebrow: 'Asistencia del equipo',
+      title: r.funcionario_nombre,
+      subtitle: r.especialidad || r.rol_codigo || 'Funcionario',
+      bodyHtml: `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 block">Hora de entrada</span>
+            <span class="font-mono text-base font-bold text-emerald-700">${r.hora_entrada || '--:--'}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 block">Hora de salida</span>
+            <span class="font-mono text-base font-bold text-slate-800">${r.hora_salida || 'En jornada'}</span>
+          </div>
+          <div class="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 block">Modalidad de registro</span>
+            <span class="font-semibold text-slate-800">${r.metodo_marcaje || 'Presencial'}</span>
+          </div>
+        </div>
+      `,
+      footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+    });
+  }
+
+  openFullScheduleModal() {
+    const dias = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+    const items = (this.staffSchedule || [])
+      .map(
+        (h) => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <span class="font-bold text-teal-900">${dias[h.dia_semana]} • ${h.hora_inicio.slice(0, 5)} - ${h.hora_fin.slice(0, 5)}</span>
+            <p class="font-semibold text-slate-800 mt-0.5">${h.bloque_nombre}</p>
+            <p class="text-[11px] text-slate-500">${h.taller_nombre} | ${h.sala_ubicacion || 'Sala asignada'}</p>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+    this.openDetailDialog({
+      eyebrow: 'Jornada semanal',
+      title: 'Bloques horarios asignados',
+      bodyHtml: `<div class="space-y-2.5">${items}</div>`,
+      footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+    });
   }
 
   async markStaffAttendance(tipo_marca, metodo_marcaje = 'GEOLOCALIZADO') {
@@ -2154,11 +2237,17 @@ class SgiApandiApplication {
     this.chartDimInstance = new Chart(ctxDim, {
       type: 'bar',
       data: {
-        labels: ['Competencia Técnica Vocacional', 'Autonomía Personal y EPP', 'Habilidades Sociolaborales'],
+        labels: [
+          'Técnica Vocacional',
+          'Autonomía Personal',
+          'Sociolaboral',
+          'Vocación Social',
+          'Cognitivo Funcional'
+        ],
         datasets: [
-          { label: 'Logrado (L)', data: [72, 85, 78], backgroundColor: '#087c78', borderRadius: 6 },
-          { label: 'En Desarrollo (ED)', data: [22, 12, 18], backgroundColor: '#15928d', borderRadius: 6 },
-          { label: 'En Inicio (EI)', data: [6, 3, 4], backgroundColor: '#d97706', borderRadius: 6 }
+          { label: 'Logrado (L)', data: [72, 85, 78, 82, 74], backgroundColor: '#087c78', borderRadius: 6 },
+          { label: 'En Desarrollo (ED)', data: [22, 12, 18, 15, 20], backgroundColor: '#15928d', borderRadius: 6 },
+          { label: 'En Inicio (EI)', data: [6, 3, 4, 3, 6], backgroundColor: '#d97706', borderRadius: 6 }
         ]
       },
       options: {
@@ -2204,8 +2293,12 @@ class SgiApandiApplication {
       this.students = (data.estudiantes || []).map((s) => this.normalizeStudent(s));
 
       this.populateCourseFilter();
+      if (typeof this.populateWorkshopSelects === 'function') {
+        this.populateWorkshopSelects();
+      }
       this.renderStudentsModule();
       this.populateStudentSelects();
+      this.syncAllSearchableSelects();
       this.renderDashboardFigmaWidgets();
     } catch (err) {
       console.warn('Error cargando estudiantes:', err.message);
@@ -2234,7 +2327,9 @@ class SgiApandiApplication {
       'docEditorStudentSelect',
       'paecStudentSelect',
       'convivenciaStudentSelect',
-      'convStudentSelect'
+      'convStudentSelect',
+      'gradeStudentSelect',
+      'certStudentSelect'
     ];
     ids.forEach((id) => {
       const sel = document.getElementById(id);
@@ -2278,25 +2373,26 @@ class SgiApandiApplication {
           const enrolled = this.students.filter((s) => Number(s.id_taller) === Number(t.id_taller));
           const countA = enrolled.filter((s) => s.grupo_funcionalidad === 'GRUPO_A').length;
           const countB = enrolled.filter((s) => s.grupo_funcionalidad === 'GRUPO_B').length;
-          const cleanNivel = String(t.nivel_decreto || '').replace(/\s*\(Decreto[^)]*\)/gi, '');
+          const isActiveFilter = String(workshopFilter) === String(t.id_taller);
           return `
-            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between">
-                  <span class="font-mono text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded">${t.codigo_mineduc}</span>
-                  <span class="text-[11px] text-slate-500 font-semibold">${t.sala_ubicacion}</span>
-                </div>
-                <h4 class="font-semibold text-slate-900 text-sm mt-2">${t.nombre}</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">${cleanNivel}</p>
+            <button type="button" onclick="window.app.filterStudentsByWorkshop('${t.id_taller}')"
+              class="text-left p-4 rounded-2xl border transition flex flex-col justify-between ${
+                isActiveFilter
+                  ? 'border-[#087c78] bg-teal-50/50 shadow-sm'
+                  : 'border-slate-200 bg-white hover:border-teal-300 shadow-xs'
+              }">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-semibold text-slate-900 text-sm leading-snug">${t.nombre}</h4>
+                <span class="text-[11px] font-semibold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full shrink-0">${enrolled.length}/${t.capacidad_maxima}</span>
               </div>
-              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-                <span class="text-slate-700">Matrícula: ${enrolled.length}/${t.capacidad_maxima}</span>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold">
+                <span class="text-slate-500">${isActiveFilter ? 'Filtro activo (clic para quitar)' : 'Filtrar nómina'}</span>
                 <div class="space-x-1.5">
-                  <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded">Grupo A: ${countA}</span>
-                  <span class="bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded">Grupo B: ${countB}</span>
+                  <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded">A: ${countA}</span>
+                  <span class="bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded">B: ${countB}</span>
                 </div>
               </div>
-            </div>
+            </button>
           `;
         })
         .join('');
@@ -2370,15 +2466,15 @@ class SgiApandiApplication {
             </td>
             <td class="px-4 py-4 font-mono text-xs font-semibold text-slate-700">${s.rut}</td>
             <td class="px-4 py-4">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <p class="font-medium text-slate-800">${s.course}</p>
+                <span class="rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-bold text-sky-900">Nivel: ${s.nivel_educativo_individual || s.level}</span>
                 ${badgeGrupo}
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${s.workshop}</p>
             </td>
             <td class="px-4 py-4">
               <p class="text-slate-700 line-clamp-1 max-w-xs text-xs font-medium">${s.educational?.primaryDiagnosis || 'Por completar'}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">Apoderado: ${s.contact?.guardianName || 'Sin registro'} | SOS: ${s.profesional_sos_nombre || 'Camila Vargas (PIE)'}</p>
             </td>
             <td class="px-4 py-4">
               <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusClasses}">
@@ -2391,17 +2487,17 @@ class SgiApandiApplication {
                   class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
                   Ver ficha
                 </button>
-                ${cfg.canEditDocuments
-            ? `<button type="button" onclick="window.app.openDocumentEditor('pai', ${s.id_estudiante})"
-                        class="rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100">
-                        Documento
+                ${cfg.canAccessClinical
+            ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
+                        class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800" title="Abrir expediente clínico">
+                        Expediente
                       </button>`
             : ''
           }
-                ${cfg.canAccessClinical
-            ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
-                        class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800" title="Expediente Clínico PIE">
-                        PIE
+                ${cfg.canEditDocuments
+            ? `<button type="button" onclick="window.app.openDocumentEditor('pai', ${s.id_estudiante})"
+                        class="rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100">
+                        Documentos
                       </button>`
             : ''
           }
@@ -2422,6 +2518,16 @@ class SgiApandiApplication {
         `;
       })
       .join('');
+  }
+
+  filterStudentsByWorkshop(idTaller) {
+    const sel = document.getElementById('filterWorkshopSelect');
+    if (!sel) return;
+    sel.value = String(sel.value) === String(idTaller) ? 'ALL' : String(idTaller);
+    if (typeof this.syncAllSearchableSelects === 'function') {
+      this.syncAllSearchableSelects();
+    }
+    this.renderStudentsModule();
   }
 
   exportStudentsExcel() {
@@ -2502,6 +2608,7 @@ class SgiApandiApplication {
     const title = document.getElementById('studentModalTitle');
     if (title) title.textContent = 'Registrar estudiante';
 
+    const firstWorkshop = this.workshops?.[0];
     document.getElementById('editEstId').value = '';
     const nextNum = String(this.students.length + 1).padStart(3, '0');
     document.getElementById('newEstRegistro').value = `MAT-2026-${nextNum}`;
@@ -2510,20 +2617,25 @@ class SgiApandiApplication {
     document.getElementById('newEstApellidoPaterno').value = '';
     document.getElementById('newEstApellidoMaterno').value = '';
     document.getElementById('newEstNombreSocial').value = '';
-    document.getElementById('newEstNacimiento').value = '2007-08-15';
-    document.getElementById('newEstGenero').value = 'Masculino';
+    document.getElementById('newEstNacimiento').value = '';
+    const genSel = document.getElementById('newEstGenero');
+    if (genSel && genSel.options.length > 0) genSel.selectedIndex = 0;
     document.getElementById('newEstNacionalidad').value = 'Chilena';
-    document.getElementById('newEstCurso').value = 'Nivel Laboral 2A';
-    document.getElementById('newEstNivel').value = 'Nivel Laboral 2';
-    document.getElementById('newEstTaller').value = '1';
+    document.getElementById('newEstCurso').value = firstWorkshop?.nombre || '';
+    document.getElementById('newEstNivel').value = '';
+    if (firstWorkshop) {
+      document.getElementById('newEstTaller').value = String(firstWorkshop.id_taller);
+    }
+    this.onStudentFormCourseChange?.();
+    if (document.getElementById('newEstAplicaD83')) document.getElementById('newEstAplicaD83').checked = true;
     document.getElementById('newEstGrupo').value = 'GRUPO_A';
-    document.getElementById('newEstPct').value = '55';
-    document.getElementById('newEstAnioMatricula').value = '2026';
+    document.getElementById('newEstPct').value = '50';
+    document.getElementById('newEstAnioMatricula').value = String(new Date().getFullYear());
     document.getElementById('newEstEstado').value = 'activo';
-    document.getElementById('newEstFechaEval').value = '2026-03-15';
-    document.getElementById('newEstFechaReeval').value = '2026-11-30';
+    document.getElementById('newEstFechaEval').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('newEstFechaReeval').value = '';
     document.getElementById('newEstDireccion').value = '';
-    document.getElementById('newEstComuna').value = 'Maipú';
+    document.getElementById('newEstComuna').value = 'Lota';
     document.getElementById('newEstTelefono').value = '';
     document.getElementById('newEstApoderadoNombre').value = '';
     document.getElementById('newEstApoderadoRut').value = '';
@@ -2531,8 +2643,13 @@ class SgiApandiApplication {
     document.getElementById('newEstApoderadoEmail').value = '';
     document.getElementById('newEstDiagPrincipal').value = '';
     document.getElementById('newEstDiagSecundario').value = '';
+    document.getElementById('newEstApoyos').value = '';
+    document.getElementById('newEstFortalezas').value = '';
+    document.getElementById('newEstObs').value = '';
+    document.getElementById('newEstAntecedentes').value = '';
 
-    document.getElementById('newStudentModal')?.classList.remove('hidden');
+    this.wizards.student?.reset(0);
+    document.getElementById('newStudentModal')?.showModal();
   }
 
   openEditStudentModal(idEstudiante) {
@@ -2551,23 +2668,30 @@ class SgiApandiApplication {
     document.getElementById('newEstApellidoMaterno').value = s.maternalSurname || '';
     document.getElementById('newEstNombreSocial').value = s.socialName || '';
     document.getElementById('newEstNacimiento').value = String(s.birthDate || '').slice(0, 10);
-    document.getElementById('newEstGenero').value = s.gender || 'Masculino';
+    document.getElementById('newEstGenero').value = s.gender || '';
     document.getElementById('newEstNacionalidad').value = s.nationality || 'Chilena';
-    document.getElementById('newEstCurso').value = s.course || 'Nivel Laboral 2A';
-    document.getElementById('newEstNivel').value = s.level || 'Nivel Laboral 2';
-    document.getElementById('newEstTaller').value = String(s.id_taller || 1);
+    document.getElementById('newEstTaller').value = String(s.id_taller || this.workshops?.[0]?.id_taller || '');
+    this.onStudentFormCourseChange?.();
+    document.getElementById('newEstCurso').value = s.course || '';
+    document.getElementById('newEstNivel').value = s.level || '';
+    if (document.getElementById('newEstNivelIndividual')) {
+      document.getElementById('newEstNivelIndividual').value = s.nivel_educativo_individual || s.level || '';
+    }
+    if (document.getElementById('newEstAplicaD83')) {
+      document.getElementById('newEstAplicaD83').checked = Number(s.aplica_adecuacion_d83 ?? 1) === 1;
+    }
     document.getElementById('newEstGrupo').value = s.grupo_funcionalidad || 'GRUPO_A';
     document.getElementById('newEstPct').value = String(s.porcentaje_discapacidad || 50);
-    document.getElementById('newEstAnioMatricula').value = String(s.enrollmentYear || 2026);
+    document.getElementById('newEstAnioMatricula').value = String(s.enrollmentYear || new Date().getFullYear());
     document.getElementById('newEstEstado').value = s.status || 'activo';
     document.getElementById('newEstFechaEval').value = String(
-      s.educational?.evaluationDate || '2026-03-10'
+      s.educational?.evaluationDate || ''
     ).slice(0, 10);
     document.getElementById('newEstFechaReeval').value = String(
-      s.reevaluationDate || '2026-11-25'
+      s.reevaluationDate || ''
     ).slice(0, 10);
     document.getElementById('newEstDireccion').value = s.contact?.address || '';
-    document.getElementById('newEstComuna').value = s.contact?.commune || 'Maipú';
+    document.getElementById('newEstComuna').value = s.contact?.commune || 'Lota';
     document.getElementById('newEstTelefono').value = s.contact?.phone || '';
     document.getElementById('newEstApoderadoNombre').value = s.contact?.guardianName || '';
     document.getElementById('newEstApoderadoRut').value = s.contact?.guardianRut || '';
@@ -2580,11 +2704,12 @@ class SgiApandiApplication {
     document.getElementById('newEstObs').value = s.educational?.pedagogicalObservations || '';
     document.getElementById('newEstAntecedentes').value = s.educational?.medicalHistory || '';
 
-    document.getElementById('newStudentModal')?.classList.remove('hidden');
+    this.wizards.student?.reset(0);
+    document.getElementById('newStudentModal')?.showModal();
   }
 
   closeStudentModal() {
-    document.getElementById('newStudentModal')?.classList.add('hidden');
+    document.getElementById('newStudentModal')?.close();
   }
 
   async submitNewStudent() {
@@ -2604,6 +2729,8 @@ class SgiApandiApplication {
 
     const idTaller = Number(document.getElementById('newEstTaller').value || 1);
     const workshopObj = this.workshops.find((w) => Number(w.id_taller) === idTaller);
+    const nivelIndividual = document.getElementById('newEstNivelIndividual')?.value || document.getElementById('newEstNivel').value.trim();
+    const aplicaD83 = document.getElementById('newEstAplicaD83') ? document.getElementById('newEstAplicaD83').checked : true;
     const names = document.getElementById('newEstNombres').value.trim();
     const paternalSurname = document.getElementById('newEstApellidoPaterno').value.trim();
     const maternalSurname = document.getElementById('newEstApellidoMaterno').value.trim();
@@ -2622,8 +2749,11 @@ class SgiApandiApplication {
       fecha_nacimiento: document.getElementById('newEstNacimiento').value,
       gender: document.getElementById('newEstGenero').value,
       nationality: document.getElementById('newEstNacionalidad').value.trim(),
-      course: document.getElementById('newEstCurso').value.trim(),
-      level: document.getElementById('newEstNivel').value.trim(),
+      course: document.getElementById('newEstCurso').value.trim() || (workshopObj?.tipo_curso === 'BASICO_COMBINADO' ? `Curso Combinado (${nivelIndividual})` : 'Nivel Laboral 2A'),
+      level: nivelIndividual || document.getElementById('newEstNivel').value.trim(),
+      nivel_educativo_individual: nivelIndividual,
+      plan_decreto87: workshopObj?.plan_estudio_d87 || 'Decreto 87 - Discapacidad Intelectual',
+      aplica_adecuacion_d83: aplicaD83 ? 1 : 0,
       id_taller: idTaller,
       workshop: workshopObj?.nombre || 'Taller Laboral de Corte y Confección Textil',
       grupo_funcionalidad: document.getElementById('newEstGrupo').value,
@@ -2753,7 +2883,7 @@ class SgiApandiApplication {
                       onclick="window.app.closeStudentProfileModal(); window.app.openStudentClinical(${s.id_estudiante});"
                       class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-500">
                       ${SVG_ICONS.heart}
-                      <span>Expediente PIE</span>
+                      <span>Expediente clínico</span>
                     </button>`
           : ''
         }
@@ -2762,6 +2892,14 @@ class SgiApandiApplication {
                       onclick="window.app.closeStudentProfileModal(); window.app.openEditStudentModal(${s.id_estudiante});"
                       class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10">
                       Editar ficha
+                    </button>`
+          : ''
+        }
+              ${cfg.allowedTabs.includes('tab-libro')
+          ? `<button type="button"
+                      onclick="window.app.closeStudentProfileModal(); window.app.openCertificateWizard(${s.id_estudiante});"
+                      class="rounded-xl bg-emerald-500/20 border border-emerald-300/40 px-4 py-2.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30">
+                      Emitir certificado
                     </button>`
           : ''
         }
@@ -2789,8 +2927,9 @@ class SgiApandiApplication {
               <h4 class="font-semibold text-slate-900">2. Escolaridad y taller</h4>
               <div class="mt-4 space-y-2.5">
                 ${infoItem('Curso', s.course)}
-                ${infoItem('Nivel', s.level)}
-                ${infoItem('Taller laboral', s.workshop)}
+                ${infoItem('Nivel individual', s.nivel_educativo_individual || s.level)}
+                ${infoItem('Adecuación curricular', Number(s.aplica_adecuacion_d83 ?? 1) === 1 ? 'Aplica adecuación curricular individual' : 'Sin adecuación registrada')}
+                ${infoItem('Taller laboral / Grupo', s.workshop)}
                 ${infoItem('Año matrícula', String(s.enrollmentYear || 2026))}
                 ${infoItem('Próxima reevaluación', this.formatDateCL(s.reevaluationDate))}
               </div>
@@ -2876,7 +3015,7 @@ class SgiApandiApplication {
 
   openStudentClinical(idEstudiante) {
     if (!this.canAccessTab('tab-clinico')) {
-      this.showToast('Su perfil no cuenta con autorización para abrir el Expediente Clínico PIE.', 'warning');
+      this.showToast('Su perfil no cuenta con autorización para abrir el Expediente Clínico.', 'warning');
       return;
     }
     const sel = document.getElementById('clinicalStudentSelect');
@@ -2983,7 +3122,7 @@ class SgiApandiApplication {
             ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
                     class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800">
                     ${SVG_ICONS.heart}
-                    <span>Ficha PIE</span>
+                    <span>Expediente</span>
                   </button>`
             : ''
           }
@@ -3357,7 +3496,7 @@ class SgiApandiApplication {
       pdf.setFont('helvetica', 'bold');
       pdf.text(`Profesional Responsable: ${data.responsible || 'Equipo APANDI'}`, 15, Math.min(y + 8, 278));
       pdf.save(`${tpl.short}_${s?.rut || 'APANDI'}_${data.date}.pdf`);
-      this.showToast(`Documento ${tpl.short} exportado en formato PDF.`);
+      this.showToast(`Documento ${tpl.short} descargado correctamente.`);
       return;
     }
 
@@ -3400,7 +3539,7 @@ class SgiApandiApplication {
     a.download = `${tpl.id}-${s?.rut || 'estudiante'}.doc`;
     a.click();
     URL.revokeObjectURL(url);
-    this.showToast(`Documento ${tpl.short} descargado en formato Word (.doc).`);
+    this.showToast(`Documento ${tpl.short} descargado como archivo editable.`);
   }
 
   // ===========================================================================
@@ -3411,41 +3550,39 @@ class SgiApandiApplication {
     try {
       const data = await this.api.request('pedagogico/libro');
 
+      this.pidClasses = data.clasesPid || [];
       const pidBox = document.getElementById('pidClassesList');
-      if (pidBox && data.clasesPid) {
-        pidBox.innerHTML = data.clasesPid
-          .map(
-            (c) => `
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                <div>
-                  <span class="text-[10px] font-bold uppercase text-teal-700">${c.taller_nombre} | ${c.fecha_clase}</span>
-                  <h4 class="font-extrabold text-slate-900 text-sm">${c.unidad_tematica}</h4>
+      if (pidBox) {
+        if (!this.pidClasses.length) {
+          pidBox.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">Aún no hay clases registradas.</div>`;
+        } else {
+          pidBox.innerHTML = this.pidClasses
+            .map(
+              (c, idx) => `
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:border-teal-200 transition">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-semibold text-teal-800">${c.taller_nombre}</span>
+                    <span class="text-slate-300">•</span>
+                    <span class="font-mono text-[11px] text-slate-500">${c.fecha_clase}</span>
+                  </div>
+                  <h4 class="font-bold text-slate-900 text-sm truncate">${c.unidad_tematica}</h4>
                 </div>
-                <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-emerald-300">
-                  ${SVG_ICONS.check}
-                  <span>${c.estado_firma || 'Firmado electrónicamente con PIN'}</span>
-                </span>
-              </div>
-              <p class="text-slate-700 font-semibold">${c.objetivo_aprendizaje}</p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
-                  <strong class="flex items-center gap-1.5 mb-1">${SVG_ICONS.dotGreen} Estrategia Diversificada GRUPO A (Más Funcional):</strong>
-                  <p>${c.actividad_grupo_a}</p>
-                </div>
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
-                  <strong class="flex items-center gap-1.5 mb-1">${SVG_ICONS.dotAmber} Estrategia Diversificada GRUPO B (Mayor Apoyo):</strong>
-                  <p>${c.actividad_grupo_b}</p>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-900 text-[11px] font-bold px-2.5 py-1 rounded-full">
+                    ${SVG_ICONS.check}
+                    <span>${c.estado_firma || 'Firmada'}</span>
+                  </span>
+                  <button type="button" onclick="window.app.openPidClassDetail(${idx})"
+                    class="rounded-xl border border-slate-300 bg-white hover:bg-teal-50 hover:border-teal-300 px-3 py-1.5 font-semibold text-slate-700 hover:text-teal-900 transition">
+                    Ver detalle
+                  </button>
                 </div>
               </div>
-              <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-                <span><strong>Recursos DUA:</strong> ${c.recursos_dua || 'Apoyos visuales ARASAAC'}</span>
-                <span><strong>Docente Firmante:</strong> ${c.docente_nombre}</span>
-              </div>
-            </div>
-          `
-          )
-          .join('');
+            `
+            )
+            .join('');
+        }
       }
 
       this.currentAttendanceRecords = data.asistencias || [];
@@ -3461,16 +3598,28 @@ class SgiApandiApplication {
                 : ev.nivel_logro === 'EN_DESARROLLO'
                   ? 'bg-teal-100 text-teal-900 border-teal-300'
                   : 'bg-amber-100 text-amber-900 border-amber-300';
+            const tipoBadge = ev.tipo_evaluacion
+              ? `<span class="rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">${ev.tipo_evaluacion.replace(/_/g, ' ')}</span>`
+              : '';
+            const notaBadge = ev.nota !== null && ev.nota !== undefined && ev.nota !== ''
+              ? `<span class="rounded-md bg-slate-900 text-white px-2 py-0.5 text-[11px] font-mono font-bold">Nota ${Number(ev.nota).toFixed(1)}${ev.ponderacion_pct ? ` (${ev.ponderacion_pct}%)` : ''}</span>`
+              : '';
             return `
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <span class="text-[10px] font-bold uppercase text-slate-500">${ev.dimension.replace(/_/g, ' ')}</span>
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span class="text-[10px] font-bold uppercase text-slate-500">${ev.dimension.replace(/_/g, ' ')}</span>
+                      ${tipoBadge}
+                    </div>
                     <h4 class="font-extrabold text-slate-900 text-sm">${ev.estudiante_nombre}</h4>
                   </div>
-                  <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border shrink-0 ${color}">
-                    ${ev.nivel_logro.replace(/_/g, ' ')}
-                  </span>
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${color}">
+                      ${ev.nivel_logro.replace(/_/g, ' ')}
+                    </span>
+                    ${notaBadge}
+                  </div>
                 </div>
                 <p class="font-semibold text-slate-800">${ev.indicador_competencia}</p>
                 <p class="text-[11px] text-slate-500 italic">"${ev.comentario_pedagogico || 'Sin observación adicional'}"</p>
@@ -3482,6 +3631,37 @@ class SgiApandiApplication {
     } catch (err) {
       console.warn('Error cargando Libro Digital:', err.message);
     }
+  }
+
+  openPidClassDetail(idx) {
+    const c = (this.pidClasses || [])[idx];
+    if (!c) return;
+    this.openDetailDialog({
+      eyebrow: `${c.taller_nombre} • ${c.fecha_clase}`,
+      title: c.unidad_tematica,
+      subtitle: `Docente firmante: ${c.docente_nombre} • Estado: ${c.estado_firma || 'Firmada'}`,
+      bodyHtml: `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <strong class="text-slate-900 block mb-1">Objetivo de aprendizaje</strong>
+          <p class="text-slate-700 leading-relaxed">${c.objetivo_aprendizaje}</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
+            <strong class="flex items-center gap-1.5 mb-1">${SVG_ICONS.dotGreen} Estrategia Grupo A (Mayor autonomía)</strong>
+            <p class="leading-relaxed">${c.actividad_grupo_a}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+            <strong class="flex items-center gap-1.5 mb-1">${SVG_ICONS.dotAmber} Estrategia Grupo B (Mayor apoyo)</strong>
+            <p class="leading-relaxed">${c.actividad_grupo_b}</p>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 text-teal-950">
+          <strong class="block mb-1">Recursos de apoyo pedagógico</strong>
+          <p>${c.recursos_dua || 'Apoyos visuales y material concreto.'}</p>
+        </div>
+      `,
+      footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+    });
   }
 
   async submitPidClass() {
@@ -3499,9 +3679,12 @@ class SgiApandiApplication {
           pin_firma: pin
         }
       });
-      this.showToast(res.mensaje || 'Clase PID registrada (Firmado electrónicamente con PIN)');
+      this.showToast(res.mensaje || 'Planificación registrada y visada correctamente.');
+      document.getElementById('pidForm')?.reset();
+      this.wizards?.pid?.reset(0);
       await this.loadPedagogicalBook();
     } catch (err) {
+      this.wizards?.pid?.showError(err.message);
       this.showToast(err.message, 'error');
     }
   }
@@ -3765,22 +3948,118 @@ class SgiApandiApplication {
     }
   }
 
+  openEvalWizard() {
+    const estSel = document.getElementById('evalEstudiante');
+    if (estSel && !estSel.value && this.students?.length > 0) {
+      estSel.value = String(this.students[0].id_estudiante);
+    }
+    if (document.getElementById('evalNotaInput')) document.getElementById('evalNotaInput').value = '';
+    if (document.getElementById('evalPondInput')) document.getElementById('evalPondInput').value = '';
+    if (document.getElementById('evalIndicador')) document.getElementById('evalIndicador').value = '';
+    if (document.getElementById('evalComentario')) document.getElementById('evalComentario').value = '';
+    this.wizards.evaluation?.reset(0);
+    document.getElementById('evalWizardDialog')?.showModal();
+  }
+
   async submitEvaluation() {
     try {
+      const idEst = Number(document.getElementById('evalEstudiante').value);
+      const st = this.students.find((s) => Number(s.id_estudiante) === idEst);
+      const notaRaw = document.getElementById('evalNotaInput')?.value?.trim() || '';
+      const pondRaw = document.getElementById('evalPondInput')?.value?.trim() || '';
       const res = await this.api.request('pedagogico/evaluaciones', {
         method: 'POST',
         body: {
-          id_estudiante: Number(document.getElementById('evalEstudiante').value),
-          id_taller: 1,
+          id_estudiante: idEst,
+          id_taller: Number(st?.id_taller || 1),
           dimension: document.getElementById('evalDimension').value,
+          tipo_evaluacion: document.getElementById('evalTipoSelect')?.value || 'CUALITATIVA',
+          nota: notaRaw !== '' ? Number(notaRaw) : null,
+          ponderacion_pct: pondRaw !== '' ? Number(pondRaw) : null,
           nivel_logro: document.getElementById('evalLogro').value,
           indicador_competencia: document.getElementById('evalIndicador').value,
           comentario_pedagogico: document.getElementById('evalComentario').value
         }
       });
       this.showToast(res.mensaje);
+      document.getElementById('evalWizardDialog')?.close();
       await this.loadPedagogicalBook();
+      if (typeof this.loadGradesModule === 'function') {
+        await this.loadGradesModule();
+      }
     } catch (err) {
+      this.wizards.evaluation?.showError(err.message);
+      this.showToast(err.message, 'error');
+    }
+  }
+
+  switchClinicalSubtab(subtabId) {
+    document.querySelectorAll('.clin-subpanel').forEach((p) => p.classList.add('hidden'));
+    document.getElementById(subtabId)?.classList.remove('hidden');
+
+    const map = {
+      'clin-ficha': 'btnClinSubFicha',
+      'clin-planes': 'btnClinSubPlanes',
+      'clin-documentos': 'btnClinSubDocs'
+    };
+    Object.entries(map).forEach(([panel, btnId]) => {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      if (panel === subtabId) {
+        btn.className = 'clin-subtab bg-white text-teal-900 shadow-sm px-3.5 py-2 rounded-lg transition font-extrabold';
+      } else {
+        btn.className = 'clin-subtab text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-lg transition font-bold';
+      }
+    });
+  }
+
+  openPaciWizard() {
+    const idEst = document.getElementById('clinicalStudentSelect')?.value;
+    if (!idEst) {
+      this.showToast('Seleccione un estudiante primero.', 'warning');
+      return;
+    }
+    const paci = this.currentClinicalData?.paci || null;
+    const crit = paci
+      ? (typeof paci.criterios_adecuacion_json === 'string'
+        ? JSON.parse(paci.criterios_adecuacion_json)
+        : (paci.criterios_adecuacion_json || {}))
+      : {};
+
+    document.getElementById('paciStudentId').value = String(idEst);
+    if (paci?.tipo_adecuacion && document.getElementById('paciTipoSelect')) {
+      document.getElementById('paciTipoSelect').value = paci.tipo_adecuacion;
+    }
+    document.getElementById('paciAnioInput').value = String(paci?.anio_escolar || new Date().getFullYear());
+    document.getElementById('paciAprobadoCheck').checked = Number(paci?.aprobado_utp ?? 1) === 1;
+    document.getElementById('paciAccesoInput').value = crit.acceso || '';
+    document.getElementById('paciObjetivosInput').value = crit.objetivos_aprendizaje || '';
+    document.getElementById('paciEvalInput').value = paci?.estrategias_evaluacion_diferenciada || '';
+
+    this.wizards.paci?.reset(0);
+    document.getElementById('paciWizardDialog')?.showModal();
+  }
+
+  async submitPaciWizard() {
+    const idEst = document.getElementById('paciStudentId')?.value;
+    if (!idEst) return;
+    try {
+      const res = await this.api.request(`clinico/paci/${idEst}`, {
+        method: 'POST',
+        body: {
+          anio_escolar: Number(document.getElementById('paciAnioInput').value || new Date().getFullYear()),
+          tipo_adecuacion: document.getElementById('paciTipoSelect').value,
+          adecuacion_acceso: document.getElementById('paciAccesoInput').value.trim(),
+          objetivos_priorizados: document.getElementById('paciObjetivosInput').value.trim(),
+          estrategias_evaluacion_diferenciada: document.getElementById('paciEvalInput').value.trim(),
+          aprobado_utp: document.getElementById('paciAprobadoCheck').checked ? 1 : 0
+        }
+      });
+      document.getElementById('paciWizardDialog')?.close();
+      this.showToast(res.mensaje || 'Plan de adecuación curricular guardado correctamente.');
+      await this.loadClinicalRecord(idEst);
+    } catch (err) {
+      this.wizards.paci?.showError(err.message);
       this.showToast(err.message, 'error');
     }
   }
@@ -3799,37 +4078,38 @@ class SgiApandiApplication {
 
     try {
       const data = await this.api.request(`clinico/expediente/${idEstudiante}`);
+      this.currentClinicalData = data;
       const canWrite = data.permiso_escritura;
 
       const btnSave = document.getElementById('btnSaveClinical');
+      const btnPaci = document.getElementById('btnOpenPaciWizard');
       const diagInput = document.getElementById('clinDiagnostico');
       const anamInput = document.getElementById('clinAnamnesis');
 
       if (canWrite) {
         if (permBadge) {
-          permBadge.textContent = `LECTURA Y ESCRITURA HABILITADA (${data.rol_acceso})`;
+          permBadge.textContent = `Lectura y edición habilitada`;
           permBadge.className =
             'bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold';
         }
         btnSave?.classList.remove('hidden');
+        btnPaci?.classList.remove('hidden');
         if (diagInput) diagInput.disabled = false;
         if (anamInput) anamInput.disabled = false;
       } else {
         if (permBadge) {
-          permBadge.textContent = `MODO SOLO LECTURA (${data.rol_acceso})`;
+          permBadge.textContent = `Solo lectura`;
           permBadge.className =
             'bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold';
         }
         btnSave?.classList.add('hidden');
+        btnPaci?.classList.add('hidden');
         if (diagInput) diagInput.disabled = true;
         if (anamInput) anamInput.disabled = true;
       }
 
       if (diagInput) {
-        diagInput.value =
-          String(data.ficha?.diagnostico_principal || 'Diagnóstico en proceso de evaluación multiprofesional.')
-            .replace(/\s*\(Decreto[^)]*\)/gi, '')
-            .trim();
+        diagInput.value = String(data.ficha?.diagnostico_principal || 'Diagnóstico en proceso de evaluación multiprofesional.').trim();
       }
       if (anamInput) {
         anamInput.value = data.ficha?.anamnesis || 'Anamnesis clínica en registro.';
@@ -3848,7 +4128,7 @@ class SgiApandiApplication {
           }</div>
           <div><strong>Alergias Críticas:</strong> ${(med.alergias || []).join(', ') || 'Ninguna reportada'}</div>
           <div><strong>Perfil Sensorial:</strong> ${med.perfil_sensorial || 'Adecuado al entorno de taller'}</div>
-          <div><strong>Red de Salud / Derivación:</strong> ${data.ficha?.sistema_salud || 'FONASA'} - ${data.ficha?.centro_salud_derivacion || 'CRS Maipú / COSAM'
+          <div><strong>Red de Salud / Derivación:</strong> ${data.ficha?.sistema_salud || 'FONASA'} - ${data.ficha?.centro_salud_derivacion || 'Red de salud local'
           }</div>
         `;
       }
@@ -3877,7 +4157,7 @@ class SgiApandiApplication {
               <div><strong>III. Acción y Expresión Práctica:</strong> ${dua.accion_expresion}</div>
             </div>
             <div class="p-3 bg-white rounded-xl border border-teal-200 space-y-1.5">
-              <strong class="text-teal-950 block">Intervención del Equipo Multidisciplinario PIE:</strong>
+              <strong class="text-teal-950 block">Intervención del Equipo Multiprofesional:</strong>
               <div><strong>Psicología:</strong> ${apoyos.psicologia}</div>
               <div><strong>Terapia Ocupacional:</strong> ${apoyos.terapia_ocupacional}</div>
               <div><strong>Fonoaudiología:</strong> ${apoyos.fonoaudiologia}</div>
@@ -3900,7 +4180,7 @@ class SgiApandiApplication {
               <div><strong>Tipo de Adecuación Curricular:</strong> <span class="font-bold text-sky-900">${data.paci.tipo_adecuacion}</span></div>
               <div><strong>Adecuación de Acceso:</strong> ${crit.acceso}</div>
               <div><strong>Adecuación a Objetivos (OA Laborales):</strong> ${crit.objetivos_aprendizaje}</div>
-              <div><strong>Estrategia de Evaluación Diferenciada:</strong> ${String(data.paci.estrategias_evaluacion_diferenciada || '').replace(/\bDecreto\s*83\b/gi, '').trim()}</div>
+              <div><strong>Estrategia de Evaluación Diferenciada:</strong> ${String(data.paci.estrategias_evaluacion_diferenciada || '').trim()}</div>
             </div>
           `;
         } else {
@@ -3910,6 +4190,10 @@ class SgiApandiApplication {
 
       if (data.paec) {
         this.renderPaecDetailCard(data.paec);
+      }
+
+      if (typeof this.loadStudentDecreto170 === 'function') {
+        await this.loadStudentDecreto170(idEstudiante);
       }
     } catch (err) {
       deniedBox?.classList.remove('hidden');
@@ -3925,51 +4209,110 @@ class SgiApandiApplication {
   }
 
   renderPaecDetailCard(paec) {
+    this.currentPaecProtocol = paec;
     const paecCard = document.getElementById('paecDetailCard');
     if (!paecCard || !paec) return;
     paecCard.innerHTML = `
-      <div class="p-4 rounded-xl bg-red-50 border border-red-200 space-y-1">
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <div class="font-extrabold text-red-900 text-sm">Profesional SOS Titular: ${paec.profesional_sos_nombre}</div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-teal-800 border border-teal-200">
-            ${SVG_ICONS.lock}
-            <span>Protocolo PAEC Activo</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-teal-800">Profesional responsable</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+            Plan activo
           </span>
         </div>
-        <div class="text-red-800 font-semibold">${paec.profesional_sos_especialidad} | Contacto Directo: ${paec.profesional_sos_telefono}</div>
+        <div class="font-bold text-slate-900 text-sm">${paec.profesional_sos_nombre || 'Equipo de apoyo'}</div>
+        <div class="text-xs text-slate-600">${paec.profesional_sos_especialidad || 'Especialista'} • ${paec.profesional_sos_telefono || 'Contacto interno'}</div>
       </div>
-      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-        <strong class="text-slate-900 block">Gatillantes Identificados:</strong>
-        <p class="mt-1 text-slate-700 leading-relaxed">${paec.gatillantes_dec}</p>
-      </div>
-      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-        <strong class="text-amber-950 block">Señales Previas / Conductas Precursoras:</strong>
-        <p class="mt-1 text-amber-900 leading-relaxed">${paec.senales_previas}</p>
-      </div>
-      <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-        <strong class="text-emerald-950 block">Protocolo de Contención por Etapas (1, 2 y 3):</strong>
-        <p class="mt-1 text-emerald-900 leading-relaxed">${paec.estrategias_contencion}</p>
-      </div>
-      <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
-        <strong class="text-teal-950 block">Acuerdos de Co-responsabilidad con la Familia:</strong>
-        <p class="mt-1 text-teal-900 leading-relaxed">${paec.acuerdos_familia}</p>
+
+      <div class="grid grid-cols-1 gap-2 pt-1">
+        <button type="button" onclick="window.app.openPaecSectionModal('contencion')"
+          class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 px-4 py-3 text-left text-xs font-semibold text-emerald-950 transition">
+          <span>Ver protocolo de contención</span>
+          <span class="text-[11px] font-bold text-emerald-700">Abrir →</span>
+        </button>
+        <button type="button" onclick="window.app.openPaecSectionModal('gatillantes')"
+          class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100/80 px-4 py-3 text-left text-xs font-semibold text-amber-950 transition">
+          <span>Gatillantes y señales</span>
+          <span class="text-[11px] font-bold text-amber-700">Abrir →</span>
+        </button>
+        <button type="button" onclick="window.app.openPaecSectionModal('familia')"
+          class="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100/80 px-4 py-3 text-left text-xs font-semibold text-teal-950 transition">
+          <span>Acuerdos con familia</span>
+          <span class="text-[11px] font-bold text-teal-700">Abrir →</span>
+        </button>
       </div>
     `;
   }
 
+  openPaecSectionModal(section) {
+    const paec = this.currentPaecProtocol;
+    if (!paec) {
+      this.showToast('Seleccione un estudiante para revisar su protocolo.', 'warning');
+      return;
+    }
+    const sel = document.getElementById('paecStudentSelect');
+    const studentLabel = sel?.selectedOptions?.[0]?.textContent || 'Estudiante';
+
+    if (section === 'gatillantes') {
+      this.openDetailDialog({
+        eyebrow: 'Acompañamiento emocional',
+        title: 'Gatillantes y señales previas',
+        subtitle: studentLabel,
+        bodyHtml: `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <strong class="text-slate-900 block mb-1">Gatillantes identificados</strong>
+            <p class="text-slate-700 leading-relaxed">${paec.gatillantes_dec || 'Sin gatillantes registrados.'}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <strong class="text-amber-950 block mb-1">Señales previas / conductas precursoras</strong>
+            <p class="text-amber-900 leading-relaxed">${paec.senales_previas || 'Sin señales previas registradas.'}</p>
+          </div>
+        `,
+        footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+      });
+    } else if (section === 'familia') {
+      this.openDetailDialog({
+        eyebrow: 'Corresponsabilidad hogar-escuela',
+        title: 'Acuerdos con familia',
+        subtitle: studentLabel,
+        bodyHtml: `
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+            <strong class="text-teal-950 block mb-1">Acuerdos vigentes de acompañamiento</strong>
+            <p class="text-teal-900 leading-relaxed">${paec.acuerdos_familia || 'Sin acuerdos registrados.'}</p>
+          </div>
+        `,
+        footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+      });
+    } else {
+      this.openDetailDialog({
+        eyebrow: 'Protocolo individual',
+        title: 'Protocolo de contención por etapas',
+        subtitle: `${studentLabel} • Responsable: ${paec.profesional_sos_nombre || 'Equipo de apoyo'}`,
+        bodyHtml: `
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <strong class="text-emerald-950 block mb-1">Estrategias de contención (Etapas 1, 2 y 3)</strong>
+            <p class="text-emerald-900 leading-relaxed whitespace-pre-line">${paec.estrategias_contencion || 'Sin protocolo detallado.'}</p>
+          </div>
+        `,
+        footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+      });
+    }
+  }
+
   async saveClinicalRecord() {
     const idEst = document.getElementById('clinicalStudentSelect').value;
+    const existingMed = this.currentClinicalData?.ficha?.datos_medicos || {
+      medicamentos: [],
+      alergias: [],
+      perfil_sensorial: ''
+    };
     try {
       const res = await this.api.request(`clinico/expediente/${idEst}`, {
         method: 'PUT',
         body: {
           diagnostico_principal: document.getElementById('clinDiagnostico').value,
           anamnesis: document.getElementById('clinAnamnesis').value,
-          datos_medicos_json: {
-            medicamentos: [{ nombre: 'Risperidona', dosis: '1 mg', horario: '08:00 y 20:00 hrs' }],
-            alergias: ['Penicilina', 'Polvo textil sintético'],
-            perfil_sensorial: 'Hipersensibilidad auditiva a motores industriales; usa protectores auditivos.'
-          }
+          datos_medicos_json: existingMed
         }
       });
       this.showToast(res.mensaje);
@@ -3980,7 +4323,7 @@ class SgiApandiApplication {
   }
 
   // ===========================================================================
-  // 9. MODULO 7: CONVIVENCIA PAEC Y BOTON SOS EN AULA + CONFIGURACION DE SALAS
+  // 9. MODULO 7: CONVIVENCIA, CONTENCION Y CONFIGURACION DE SALAS
   // ===========================================================================
 
   async loadSpacesAndSosConfig() {
@@ -3988,21 +4331,10 @@ class SgiApandiApplication {
       const data = await this.api.request('espacios');
       this.configuredSpaces = data.espacios || [];
       this.configuredSosReasons = data.gatillantes_sos || [];
-    } catch {
-      this.configuredSpaces = (this.workshops || []).map((t) => ({
-        id: `taller-${t.id_taller}`,
-        sala: t.sala_ubicacion,
-        detalle: t.nombre,
-        label: `${t.sala_ubicacion} (${t.nombre})`,
-        es_taller: true
-      }));
-      this.configuredSosReasons = [
-        'Sobrecarga sensorial auditiva por ruido de maquinaria o ambiente. Requiere traslado asistido a Sala Sensorial.',
-        'Frustración o bloqueo ante dificultad en actividad práctica de taller. Requiere mediación paso a paso.',
-        'Cambio imprevisto de rutina o transición de bloque sin anticipación visual.',
-        'Desregulación emocional en interacción grupal o conflicto con pares.',
-        'Malestar físico, fatiga o alteración de sueño reportada al ingreso.'
-      ];
+    } catch (err) {
+      this.configuredSpaces = [];
+      this.configuredSosReasons = [];
+      console.warn('Error cargando catálogo de espacios y situaciones:', err.message);
     }
     this.populateSosDropdowns();
     this.renderSpacesConfigPanel();
@@ -4011,15 +4343,7 @@ class SgiApandiApplication {
   populateSosDropdowns() {
     const ubiSelect = document.getElementById('sosUbicacionSelect');
     if (ubiSelect) {
-      const spaces =
-        this.configuredSpaces && this.configuredSpaces.length > 0
-          ? this.configuredSpaces
-          : [
-              { label: 'Pabellón Técnico - Sala T1 (Taller Laboral de Corte y Confección Textil)' },
-              { label: 'Cocina Pedagógica Industrial - Sala G1 (Taller Laboral de Gastronomía, Panadería y Repostería)' },
-              { label: 'Invernadero Institucional - Sector Norte (Taller Laboral de Horticultura, Vivero y Paisajismo)' },
-              { label: 'Sala de Regulación Sensorial PIE (Pabellón Central)' }
-            ];
+      const spaces = this.configuredSpaces || [];
       ubiSelect.innerHTML =
         spaces
           .map(
@@ -4031,16 +4355,7 @@ class SgiApandiApplication {
 
     const descSelect = document.getElementById('sosDescripcionSelect');
     if (descSelect) {
-      const reasons =
-        this.configuredSosReasons && this.configuredSosReasons.length > 0
-          ? this.configuredSosReasons
-          : [
-              'Sobrecarga sensorial auditiva por ruido de maquinaria o ambiente. Requiere traslado asistido a Sala Sensorial.',
-              'Frustración o bloqueo ante dificultad en actividad práctica de taller. Requiere mediación paso a paso.',
-              'Cambio imprevisto de rutina o transición de bloque sin anticipación visual.',
-              'Desregulación emocional en interacción grupal o conflicto con pares.',
-              'Malestar físico, fatiga o alteración de sueño reportada al ingreso.'
-            ];
+      const reasons = this.configuredSosReasons || [];
       descSelect.innerHTML =
         reasons
           .map(
@@ -4397,6 +4712,8 @@ class SgiApandiApplication {
       });
 
       if (descEl) descEl.value = '';
+      if (accEl) accEl.value = '';
+      this.closeConvivenciaDialog();
       this.showToast(res.mensaje || 'Intervención registrada correctamente en la bitácora.');
       await this.loadBitacora();
     } catch (err) {
@@ -4418,46 +4735,40 @@ class SgiApandiApplication {
         this.renderPaecDetailCard(chosen);
       }
 
+      this.bitacoraRecords = data.bitacora || [];
       const box = document.getElementById('bitacoraList');
       if (!box) return;
 
-      if (!data.bitacora || data.bitacora.length === 0) {
+      if (!this.bitacoraRecords.length) {
         box.innerHTML = `
           <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
             <div class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 mx-auto">
               ${SVG_ICONS.check}
             </div>
-            <div class="font-bold text-slate-800">Sin episodios de desregulación severa activos en este momento</div>
-            <p class="text-slate-500">Puede activar el protocolo de emergencia en tiempo real presionando el botón <strong>SOS AULA</strong> en la barra superior.</p>
+            <div class="font-bold text-slate-800">Sin episodios críticos activos en este momento</div>
+            <p class="text-slate-500">Si se requiere asistencia inmediata en aula, utiliza el botón <strong>Solicitar apoyo inmediato</strong>.</p>
           </div>
         `;
         return;
       }
 
-      box.innerHTML = data.bitacora
+      box.innerHTML = this.bitacoraRecords
         .map(
-          (b) => `
-          <div class="p-4 rounded-2xl bg-red-50/70 border border-red-200 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="inline-flex items-center gap-1.5 font-extrabold text-red-950 text-sm">
-                ${SVG_ICONS.alert}
-                <span>${b.tipo_incidencia.replace(/_/g, ' ')} - ${b.estudiante_nombre}</span>
-              </span>
-              <div class="flex items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 bg-white text-teal-800 border border-teal-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                  ${SVG_ICONS.lock}
-                  <span>Registro Oficial</span>
-                </span>
-                <span class="bg-red-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">${b.estado_alerta}</span>
+          (b, idx) => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-teal-200 transition">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-900">${b.estudiante_nombre}</span>
+                <span class="rounded-full bg-rose-100 text-rose-800 px-2 py-0.5 text-[10px] font-bold uppercase">${String(b.estado_alerta || '').replace(/_/g, ' ')}</span>
               </div>
+              <p class="text-[11px] text-slate-600 truncate">${String(b.tipo_incidencia || '').replace(/_/g, ' ')} • ${b.descripcion_suceso}</p>
             </div>
-            <p class="text-slate-800"><strong>Suceso registrado:</strong> ${b.descripcion_suceso}</p>
-            <p class="text-emerald-950 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-              <strong>Protocolo PAEC Activado:</strong> ${b.acciones_aplicadas_paec}
-            </p>
-            <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-              <span>Reportado por: <strong>${b.reportante_nombre}</strong></span>
-              <span>Profesional SOS: <strong>${b.profesional_nombre || 'Equipo PIE'}</strong> | ${b.fecha_hora_suceso}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono text-[10px] text-slate-500">${String(b.fecha_hora_suceso || '').slice(0, 16)}</span>
+              <button type="button" onclick="window.app.openBitacoraDetail(${idx})"
+                class="rounded-xl border border-slate-300 bg-white hover:bg-teal-50 px-3 py-1.5 font-semibold text-slate-700 transition">
+                Ver detalle
+              </button>
             </div>
           </div>
         `
@@ -4466,6 +4777,31 @@ class SgiApandiApplication {
     } catch (err) {
       console.warn('Error cargando bitácora:', err.message);
     }
+  }
+
+  openBitacoraDetail(idx) {
+    const b = (this.bitacoraRecords || [])[idx];
+    if (!b) return;
+    this.openDetailDialog({
+      eyebrow: `Bitácora de convivencia • ${b.fecha_hora_suceso || ''}`,
+      title: `${b.estudiante_nombre} — ${String(b.tipo_incidencia || '').replace(/_/g, ' ')}`,
+      subtitle: `Estado: ${b.estado_alerta || 'Registrado'}`,
+      bodyHtml: `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <strong class="text-slate-900 block mb-1">Suceso registrado</strong>
+          <p class="text-slate-700 leading-relaxed">${b.descripcion_suceso}</p>
+        </div>
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <strong class="text-emerald-950 block mb-1">Acciones y apoyos aplicados</strong>
+          <p class="text-emerald-900 leading-relaxed">${b.acciones_aplicadas_paec || 'Sin detalle registrado.'}</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] text-slate-600">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Reportado por:</strong> ${b.reportante_nombre || 'Equipo docente'}</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Profesional de apoyo:</strong> ${b.profesional_nombre || 'Equipo de apoyo'}</div>
+        </div>
+      `,
+      footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+    });
   }
 
   // ===========================================================================
@@ -4482,57 +4818,96 @@ class SgiApandiApplication {
       const total = Number(asist.total_dias || 1);
       const pres = Number(asist.dias_presente || 1);
       const pct = total > 0 ? Math.round((pres / total) * 100) : 100;
+      const promPond = data.promedio_ponderado;
+      const glosaD83 = data.glosa_decreto83_pie || window.APANDI_D83_GLOSA_BUILDER?.(est.nivel_educativo_individual || est.level, est.taller_nombre, 'ACTA-D83-2026', 'PIE / PACI VIGENTE', est.tipo_curso) || '';
 
+      const evalCount = (data.evaluaciones || []).length;
       const box = document.getElementById('guardianPortalContent');
       if (!box) return;
 
       box.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-[#073b3a]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Educación Especial y Formación Laboral</span>
-            <h3 class="text-lg font-extrabold text-slate-900">CENTRO DE CAPACITACIÓN LABORAL APANDI</h3>
-            <p class="text-xs text-slate-500">Informe Oficial de Progreso Pedagógico, Asistencia y Apoyos PIE para la Familia</p>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Resumen familiar ejecutivo</span>
+            <h3 class="text-lg font-bold text-slate-900">${est.nombres} ${est.apellidos}</h3>
+            <p class="text-xs text-slate-500">RUT ${est.rut} • ${est.taller_nombre || 'Curso Centro de Capacitación Laboral'} • ${est.nivel_educativo_individual || est.level || 'Nivel asignado'}</p>
           </div>
-          <div class="text-right font-mono text-xs">
-            <div class="font-bold text-slate-900">Matrícula: ${est.numero_matricula || 'MAT-2026-001'}</div>
-            <div class="text-slate-500">Fecha Emisión: ${new Date().toLocaleDateString('es-CL')}</div>
+          <div class="text-left sm:text-right font-mono text-xs shrink-0">
+            <div class="font-bold text-slate-900">Matrícula: ${est.numero_matricula || 'Vigente'}</div>
+            <div class="text-slate-500">Apoderado: ${est.apoderado_nombre || 'Apoderado registrado'}</div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="md:col-span-2 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <div class="font-extrabold text-teal-900 uppercase text-[11px]">1. Identificación del Estudiante y Taller</div>
-            <div><strong>Estudiante:</strong> ${est.nombres} ${est.apellidos} (RUT: ${est.rut})</div>
-            <div><strong>Taller Laboral:</strong> ${est.taller_nombre || 'Taller de Corte y Confección Textil'}</div>
-            <div><strong>Modalidad de Apoyo Curricular:</strong> ${est.grupo_funcionalidad === 'GRUPO_A'
-          ? 'Grupo A (Mayor Funcionalidad / Autonomía)'
-          : 'Grupo B (Mayor Apoyo y Mediación)'
-        }</div>
-            <div><strong>Apoderado Titular:</strong> ${est.apoderado_nombre || 'Patricia Gómez Díaz'}</div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-[11px] font-bold uppercase text-emerald-800 block">Asistencia registrada</span>
+            <span class="text-2xl font-extrabold text-emerald-700 mt-1 block">${pct}%</span>
+            <span class="text-[11px] text-emerald-900">${pres} de ${total} días</span>
           </div>
-
-          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col items-center justify-center text-center">
-            <span class="text-[11px] font-bold uppercase text-emerald-800">Asistencia Semestral</span>
-            <span class="text-3xl font-extrabold text-emerald-700 my-1">${pct}%</span>
-            <span class="text-[11px] text-emerald-900">${pres} días presente de ${total} registrados</span>
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+            <span class="text-[11px] font-bold uppercase text-teal-800 block">Rendimiento académico</span>
+            <span class="text-2xl font-extrabold text-teal-900 mt-1 block">${promPond !== null && promPond !== undefined ? Number(promPond).toFixed(1) : 'En curso'}</span>
+            <span class="text-[11px] text-teal-800">${evalCount} evaluación${evalCount === 1 ? '' : 'es'} registrada${evalCount === 1 ? '' : 's'}</span>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase text-slate-600">Detalle completo y acuerdos</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="window.app.openFamilyFullReportModal()"
+                class="rounded-xl bg-[#073b3a] hover:bg-slate-800 px-3.5 py-2 font-semibold text-white transition">
+                Ver informe completo
+              </button>
+              <button type="button" onclick="window.app.openFamilyAgreementsModal()"
+                class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 font-semibold text-slate-700 transition">
+                Ver acuerdos y apoyos
+              </button>
+            </div>
           </div>
         </div>
+      `;
+    } catch (err) {
+      console.warn('Error cargando portal apoderados:', err.message);
+    }
+  }
 
-        <div class="space-y-2.5">
-          <div class="font-extrabold text-teal-900 uppercase text-[11px]">2. Evaluación Cualitativa de Aprendizajes Laborales (PID)</div>
+  openFamilyFullReportModal() {
+    const data = this.currentFamilySummary;
+    if (!data || !data.estudiante) {
+      this.showToast('Seleccione un estudiante primero.', 'warning');
+      return;
+    }
+    const est = data.estudiante;
+    const asist = data.asistencia || { total_dias: 1, dias_presente: 1 };
+    const total = Number(asist.total_dias || 1);
+    const pres = Number(asist.dias_presente || 1);
+    const pct = total > 0 ? Math.round((pres / total) * 100) : 100;
+    const promPond = data.promedio_ponderado;
+    const glosaD83 = data.glosa_decreto83_pie || window.APANDI_D83_GLOSA_BUILDER?.(est.nivel_educativo_individual || est.level, est.taller_nombre, 'ACTA-D83-2026', 'PIE / PACI VIGENTE', est.tipo_curso) || '';
+
+    this.openDetailDialog({
+      wide: true,
+      eyebrow: 'Centro de Capacitación Laboral',
+      title: `Informe Oficial para la Familia — ${est.nombres} ${est.apellidos}`,
+      subtitle: `RUT ${est.rut} • ${est.taller_nombre || ''} • Asistencia ${pct}%${promPond !== null && promPond !== undefined ? ` • Promedio ${Number(promPond).toFixed(1)}` : ''}`,
+      bodyHtml: `
+        <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 leading-relaxed">
+          <strong class="block uppercase text-[11px] text-sky-900 mb-1">Constancia Normativa Oficial (Decreto 83 / PIE):</strong>
+          ${glosaD83}
+        </div>
+        <div class="space-y-2">
+          <div class="font-bold text-teal-900 uppercase text-[11px]">Evaluación de aprendizajes y competencias</div>
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100 text-slate-700">
                   <th class="p-2.5">Dimensión</th>
-                  <th class="p-2.5">Indicador de Competencia Evaluado</th>
-                  <th class="p-2.5">Nivel de Logro</th>
+                  <th class="p-2.5">Indicador de competencia</th>
+                  <th class="p-2.5">Nivel de logro</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
                 ${(data.evaluaciones || [])
-          .map(
-            (ev) => `
+                  .map(
+                    (ev) => `
                     <tr>
                       <td class="p-2.5 font-semibold text-slate-600">${ev.dimension.replace(/_/g, ' ')}</td>
                       <td class="p-2.5 font-bold text-slate-900">
@@ -4542,30 +4917,56 @@ class SgiApandiApplication {
                       <td class="p-2.5 font-extrabold text-emerald-700">${ev.nivel_logro.replace(/_/g, ' ')}</td>
                     </tr>
                   `
-          )
-          .join('') ||
-        '<tr><td colspan="3" class="p-3 text-slate-500">Evaluaciones en proceso de cierre semestral.</td></tr>'
-        }
+                  )
+                  .join('') || '<tr><td colspan="3" class="p-3 text-slate-500">Evaluaciones en proceso de cierre semestral.</td></tr>'}
               </tbody>
             </table>
           </div>
         </div>
-
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="p-4 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5">
-            <div class="font-extrabold text-teal-950 uppercase text-[11px]">3. Avances del Plan de Apoyo Individual (PAI)</div>
-            <p><strong>Fortalezas Destacadas:</strong> ${est.fortalezas_intereses || 'Participación activa y respeto por normas de taller.'}</p>
-            <p><strong>Proyección Sociolaboral:</strong> ${est.objetivos_transicion_vida_adulta || 'Fomento de autonomía personal y trabajo colaborativo.'}</p>
+            <div class="font-bold text-teal-950 uppercase text-[11px]">Avances del Plan de Apoyo Individual</div>
+            <p><strong>Fortalezas:</strong> ${est.fortalezas_intereses || 'Participación activa y respeto por normas de taller.'}</p>
+            <p><strong>Proyección sociolaboral:</strong> ${est.objetivos_transicion_vida_adulta || 'Fomento de autonomía personal.'}</p>
           </div>
           <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5">
-            <div class="font-extrabold text-sky-950 uppercase text-[11px]">4. Acuerdos de Convivencia y Familia (PAEC)</div>
-            <p>${est.acuerdos_familia || 'Mantener rutinas de anticipación en el hogar y comunicación directa con equipo PIE.'}</p>
+            <div class="font-bold text-sky-950 uppercase text-[11px]">Acuerdos con la familia</div>
+            <p>${est.acuerdos_familia || 'Mantener rutinas de anticipación en el hogar y comunicación con el equipo de apoyo.'}</p>
           </div>
         </div>
-      `;
-    } catch (err) {
-      console.warn('Error cargando portal apoderados:', err.message);
+      `,
+      footerHtml: `
+        <button type="button" onclick="window.app.generateOfficialFamilyPDF()"
+          class="rounded-xl bg-[#087c78] hover:bg-[#066a67] px-4 py-2 font-semibold text-white">Descargar informe familiar</button>
+        <button type="button" onclick="window.app.closeDetailDialog()"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>
+      `
+    });
+  }
+
+  openFamilyAgreementsModal() {
+    const est = this.currentFamilySummary?.estudiante;
+    if (!est) {
+      this.showToast('Seleccione un estudiante primero.', 'warning');
+      return;
     }
+    this.openDetailDialog({
+      eyebrow: 'Seguimiento integral',
+      title: `Acuerdos y apoyos — ${est.nombres} ${est.apellidos}`,
+      bodyHtml: `
+        <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 space-y-1.5">
+          <strong class="text-teal-950 block">Fortalezas e intereses destacados</strong>
+          <p class="text-teal-900">${est.fortalezas_intereses || 'Participación activa y respeto por normas de taller.'}</p>
+          <strong class="text-teal-950 block pt-2">Proyección sociolaboral</strong>
+          <p class="text-teal-900">${est.objetivos_transicion_vida_adulta || 'Fomento de autonomía personal y trabajo colaborativo.'}</p>
+        </div>
+        <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
+          <strong class="text-sky-950 block">Acuerdos de convivencia y familia</strong>
+          <p class="text-sky-900">${est.acuerdos_familia || 'Mantener rutinas de anticipación en el hogar y comunicación directa con el equipo de apoyo.'}</p>
+        </div>
+      `,
+      footerHtml: `<button type="button" onclick="window.app.closeDetailDialog()" class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">Cerrar</button>`
+    });
   }
 
   async generateOfficialFamilyPDF() {
@@ -4593,17 +4994,17 @@ class SgiApandiApplication {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(15);
     doc.setFont('helvetica', 'bold');
-    doc.text('CENTRO DE CAPACITACION LABORAL APANDI', 15, 14);
+    doc.text('CENTRO DE CAPACITACION LABORAL', 15, 14);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text('Educación Especial y Formación Laboral | APANDI Chile', 15, 20);
-    doc.text('INFORME OFICIAL DE AVANCES PEDAGOGICOS Y APOYOS PIE PARA LA FAMILIA', 15, 26);
+    doc.text('Educación Especial (Decretos 87, 83 y 170) | Lota, Región del Biobío', 15, 20);
+    doc.text('INFORME OFICIAL DE AVANCES PEDAGOGICOS, NOTAS Y APOYOS PIE PARA LA FAMILIA', 15, 26);
 
     let y = 42;
     doc.setTextColor(8, 124, 120);
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
-    doc.text('1. IDENTIFICACION DEL ESTUDIANTE Y TALLER LABORAL', 15, y);
+    doc.text('1. IDENTIFICACION DEL ESTUDIANTE, CURSO Y NIVEL INDIVIDUAL', 15, y);
     y += 6;
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(9.5);
@@ -4614,16 +5015,16 @@ class SgiApandiApplication {
       y
     );
     y += 5.5;
-    doc.text(`Taller Asignado: ${est.taller_nombre || 'Taller de Corte y Confección Textil'}`, 15, y);
+    doc.text(`Curso / Taller: ${est.taller_nombre || 'Curso Centro de Capacitación Laboral'}   |   Nivel Individual: ${est.nivel_educativo_individual || est.level || 'Nivel Laboral 2'}`, 15, y);
     y += 5.5;
+    const promP = this.currentFamilySummary?.promedio_ponderado;
     doc.text(
-      `Nivel de Funcionalidad: ${est.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Mayor Funcionalidad)' : 'Grupo B (Mayor Apoyo)'
-      }   |   Asistencia: ${pct}%`,
+      `Grupo: ${est.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Mayor Funcionalidad)' : 'Grupo B (Mayor Apoyo)'}   |   Asistencia: ${pct}%${promP ? `   |   Promedio Ponderado: ${Number(promP).toFixed(1)}` : ''}`,
       15,
       y
     );
     y += 5.5;
-    doc.text(`Apoderado Titular: ${est.apoderado_nombre || 'Patricia Gómez Díaz'}`, 15, y);
+    doc.text(`Apoderado Titular: ${est.apoderado_nombre || 'Apoderado registrado'}`, 15, y);
 
     y += 10;
     doc.setTextColor(8, 124, 120);
@@ -4686,6 +5087,15 @@ class SgiApandiApplication {
       180
     );
     doc.text(paecText, 15, y);
+    y += paecText.length * 4.8 + 3;
+
+    const glosaPdf = this.currentFamilySummary?.glosa_decreto83_pie || window.APANDI_D83_GLOSA_BUILDER?.(est.nivel_educativo_individual || est.level, est.taller_nombre, 'ACTA-D83-2026', 'PIE / PACI VIGENTE', est.tipo_curso) || '';
+    if (glosaPdf) {
+      const gLines = doc.splitTextToSize(glosaPdf, 180);
+      doc.setFontSize(8.5);
+      doc.setTextColor(7, 59, 58);
+      doc.text(gLines, 15, y);
+    }
 
     doc.setDrawColor(203, 213, 225);
     doc.line(25, 255, 95, 255);
@@ -4703,7 +5113,7 @@ class SgiApandiApplication {
     );
 
     doc.save(`Informe_Familia_${est.rut}_APANDI_2026.pdf`);
-    this.showToast('PDF Oficial "Informe para la Familia" descargado correctamente.');
+    this.showToast('Informe oficial para la familia descargado correctamente.');
   }
 
   // ===========================================================================
@@ -4866,7 +5276,7 @@ class SgiApandiApplication {
 
       if (document.getElementById('cfgPinCurrentPassword')) document.getElementById('cfgPinCurrentPassword').value = '';
       if (document.getElementById('cfgNewPin')) document.getElementById('cfgNewPin').value = '';
-      this.showToast(res.mensaje || 'PIN de firma electrónica actualizado correctamente.');
+      this.showToast(res.mensaje || 'Código de firma electrónica actualizado correctamente.');
     } catch (err) {
       this.showToast(err.message, 'error');
     }
