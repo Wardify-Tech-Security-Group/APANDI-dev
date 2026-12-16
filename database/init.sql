@@ -767,11 +767,11 @@ INSERT INTO apx_acad_expedientes_alumnos (
     estado_matricula
 )
 VALUES
-    (1, '22.345.678-9', 'Matías Ignacio', 'Vera Gómez', '2007-05-14', 'Masculino', 'Av. Los Pajaritos 3450, Depto 402', 'Maipú', 1, 65, 1, 1, 'REGULAR'),
-    (2, '23.456.789-0', 'Valentina Paz', 'Silva Espinoza', '2008-09-22', 'Femenino', 'Pasaje El Roble 128', 'Cerrillos', 1, 45, 1, 2, 'REGULAR'),
-    (3, '21.987.321-4', 'Benjamín Alonso', 'Castro Riquelme', '2006-11-03', 'Masculino', 'Av. Central 890', 'Maipú', 1, 55, 1, 3, 'REGULAR'),
-    (4, '22.765.432-1', 'Florencia Belén', 'Herrera Paredes', '2007-02-19', 'Femenino', 'Villa Los Héroes Pje. 4 #512', 'Maipú', 1, 70, 1, 4, 'REGULAR'),
-    (5, '20.543.987-K', 'Diego Alejandro', 'Mendoza Gómez', '2005-08-11', 'Masculino', 'Av. Los Pajaritos 3450, Depto 402', 'Maipú', 1, 40, 1, 1, 'EGRESADO_PRACTICA');
+    (1, '22.345.678-2', 'Matías Ignacio', 'Vera Gómez', '2007-05-14', 'Masculino', 'Av. Los Pajaritos 3450, Depto 402', 'Maipú', 1, 65, 1, 1, 'REGULAR'),
+    (2, '23.456.789-6', 'Valentina Paz', 'Silva Espinoza', '2008-09-22', 'Femenino', 'Pasaje El Roble 128', 'Cerrillos', 1, 45, 1, 2, 'REGULAR'),
+    (3, '21.987.321-0', 'Benjamín Alonso', 'Castro Riquelme', '2006-11-03', 'Masculino', 'Av. Central 890', 'Maipú', 1, 55, 1, 3, 'REGULAR'),
+    (4, '22.765.432-5', 'Florencia Belén', 'Herrera Paredes', '2007-02-19', 'Femenino', 'Villa Los Héroes Pje. 4 #512', 'Maipú', 1, 70, 1, 4, 'REGULAR'),
+    (5, '20.543.987-1', 'Diego Alejandro', 'Mendoza Gómez', '2005-08-11', 'Masculino', 'Av. Los Pajaritos 3450, Depto 402', 'Maipú', 1, 40, 1, 1, 'EGRESADO_PRACTICA');
 
 INSERT INTO apx_acad_inscripciones_anuales (
     numero_matricula,

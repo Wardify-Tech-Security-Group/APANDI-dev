@@ -171,16 +171,33 @@ function ensureSecurityColumns(PDO $pdo): void {
     }
 
     try {
+        $colClave = $pdo->query("SHOW COLUMNS FROM apx_sec_cuentas_acceso LIKE 'debe_cambiar_clave'")->fetch();
+        if (!$colClave) {
+            $pdo->exec("
+                ALTER TABLE apx_sec_cuentas_acceso 
+                ADD COLUMN debe_cambiar_clave TINYINT(1) DEFAULT 1 COMMENT '1 = cambio obligatorio de clave, 0 = clave actualizada'
+            ");
+        }
+    } catch (Throwable $e) {
+        // Ignorar si ya existe la columna
+    }
+
+    try {
         $pdo->exec("
             INSERT IGNORE INTO apx_sec_rbac_perfiles (id_rol, codigo, nombre, descripcion, permisos_json) VALUES
-            (7, 'SOSTENEDOR', 'Sostenedor / Representante Legal', 'Supervisión ejecutiva de subvenciones, dotación RRHH, infraestructura, matrícula y cumplimiento SIE/MINEDUC', '{\"sostenedor\": \"rw\", \"seguridad\": \"r\", \"rrhh\": \"r\", \"estudiantes\": \"r\", \"pedagogico\": \"r\", \"clinico\": \"none\", \"paec\": \"r\", \"auditoria\": \"r\"}'),
-            (8, 'CONVIVENCIA', 'Encargado/a de Convivencia Escolar', 'Gestión de protocolos PAEC, atención de alertas SOS, bitácora DEC, mediación escolar y retención por inasistencia', '{\"rrhh\": \"rw\", \"estudiantes\": \"r\", \"pedagogico\": \"r\", \"clinico\": \"none\", \"paec\": \"rw\", \"convivencia\": \"rw\"}')
+            (7, 'SOSTENEDOR', 'Sostenedor / Representante Legal', 'Supervisión ejecutiva de matrícula, asistencia institucional, dotación del personal e infraestructura por taller', '{\"sostenedor\": \"rw\", \"seguridad\": \"r\", \"rrhh\": \"r\", \"estudiantes\": \"r\", \"pedagogico\": \"r\", \"clinico\": \"none\", \"paec\": \"r\", \"auditoria\": \"r\"}'),
+            (8, 'CONVIVENCIA', 'Encargado/a de Convivencia Escolar', 'Gestión de planes de acompañamiento emocional, atención de alertas SOS, bitácora de convivencia y mediación escolar', '{\"rrhh\": \"rw\", \"estudiantes\": \"r\", \"pedagogico\": \"r\", \"clinico\": \"none\", \"paec\": \"rw\", \"convivencia\": \"rw\"}')
         ");
         $pdo->exec("
             INSERT IGNORE INTO apx_sec_cuentas_acceso (id_usuario, id_rol, rut, nombres, apellidos, email, telefono, password_hash, pin_firma_hash, especialidad, horas_contrato) VALUES
             (8, 7, '10.234.567-8', 'Hernán Patricio', 'Valdivia Montes', 'sostenedor@apandi.cl', '+56 9 8000 1122', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Sostenedor / Representante Legal Institucional', 44),
             (9, 8, '16.890.123-4', 'Javiera Paz', 'Morales Araya', 'convivencia@apandi.cl', '+56 9 8999 0011', '\$2y\$12\$cLrJlhPwVUG1PYmVQmma1egZiaAPKT5uGuIjcmQ4Za057tmUBAiz2', '\$2y\$12\$/gdl1gniqeHdgU8b5ERoNOB7ukLHOqbem0TfqLAmCgG7WZ4yWrLUO', 'Trabajadora Social / Encargada de Convivencia Escolar', 44)
         ");
+        $pdo->exec("UPDATE apx_acad_expedientes_alumnos SET rut = '22.345.678-2', nombres = 'Matías Ignacio' WHERE id_estudiante = 1 AND rut = '22.345.678-9'");
+        $pdo->exec("UPDATE apx_acad_expedientes_alumnos SET rut = '23.456.789-6' WHERE id_estudiante = 2 AND rut = '23.456.789-0'");
+        $pdo->exec("UPDATE apx_acad_expedientes_alumnos SET rut = '21.987.321-0' WHERE id_estudiante = 3 AND rut = '21.987.321-4'");
+        $pdo->exec("UPDATE apx_acad_expedientes_alumnos SET rut = '22.765.432-5' WHERE id_estudiante = 4 AND rut = '22.765.432-1'");
+        $pdo->exec("UPDATE apx_acad_expedientes_alumnos SET rut = '20.543.987-1' WHERE id_estudiante = 5 AND rut = '20.543.987-K'");
     } catch (Throwable $e) {
         // Ignorar si ya existen los perfiles
     }
@@ -453,17 +470,14 @@ if ($route === 'auth/login' && $method === 'POST') {
             http_response_code(429);
             header('Retry-After: ' . $lockInfo['segundos_restantes']);
             echo json_encode([
-                'ok' => true,
-                'token' => createJWT($userPayload, $jwtSecret),
-                'user' => $userPayload
+                'ok' => false,
+                'codigo' => 'CUENTA_BLOQUEADA_TEMPORALMENTE',
+                'error' => $lockInfo['mensaje'],
+                'intentos_fallidos' => $lockInfo['intentos_fallidos'],
+                'bloqueado_hasta' => $lockInfo['bloqueado_hasta'],
+                'segundos_restantes' => $lockInfo['segundos_restantes'],
+                'minutos_restantes' => $lockInfo['minutos_restantes']
             ]);
-            exit;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            http_response_code(500);
-            echo json_encode(['ok' => false, 'error' => 'Error en el proceso de autenticación.']);
             exit;
         }
 
@@ -496,6 +510,14 @@ if ($route === 'auth/login' && $method === 'POST') {
             'user' => $userPayload
         ]);
         exit;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Error en el proceso de autenticación.']);
+        exit;
+    }
 }
 
 // Verificar autenticación JWT para el resto de los endpoints
@@ -757,7 +779,11 @@ if ($route === 'sostenedor/resumen' && $method === 'GET') {
 // 3. Módulo Administrativo: Estudiantes, Matrícula y Talleres (Grupo A / B) + Ficha Integral Figma
 if ($route === 'estudiantes' && $method === 'GET') {
     requireRoles($authUser, ['SOSTENEDOR', 'DIRECTOR_UTP', 'ADMIN', 'DOCENTE', 'MONITOR', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'APODERADO']);
-    $estudiantes = $pdo->query("
+    $anioEscolar = filter_input(INPUT_GET, 'anio_escolar', FILTER_VALIDATE_INT) ?: 2026;
+    $curso = filter_input(INPUT_GET, 'curso', FILTER_VALIDATE_INT);
+    $rut = trim((string)(filter_input(INPUT_GET, 'rut') ?? ''));
+
+    $sqlEstudiantes = "
         SELECT 
             e.*,
             m.numero_matricula,
@@ -1004,12 +1030,9 @@ if ($route === 'pedagogico/semestres' && $method === 'GET') {
     exit;
 }
 
-if ($route === 'pedagogico/semestres' && $method === 'POST') {
-    if (!in_array($authUser['rol_codigo'], ['DIRECTOR_UTP', 'ADMIN'])) {
-        http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Acceso denegado: Solo UTP, Director o Sostenedor pueden configurar las fechas semestrales.']);
-        exit;
-    }
+if (preg_match('#^estudiantes/(\d+)$#', $route, $m)) {
+    requireRoles($authUser, ['DIRECTOR_UTP', 'ADMIN']);
+    $idEst = (int)$m[1];
 
     if ($method === 'PUT') {
         $pdo->beginTransaction();
@@ -1092,6 +1115,38 @@ if ($route === 'pedagogico/semestres' && $method === 'POST') {
                 $metaJson,
                 $idEst
             ]);
+
+            logAudit($pdo, $authUser['id_usuario'], $idEst, 'MATRICULA_ESTUDIANTES', 'ACTUALIZACION', "Ficha integral de estudiante #$idEst actualizada.");
+            $pdo->commit();
+            echo json_encode(['ok' => true, 'mensaje' => 'Ficha del estudiante actualizada exitosamente.']);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Error al actualizar estudiante: ' . $e->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($method === 'DELETE') {
+        $stmt = $pdo->prepare("DELETE FROM apx_acad_expedientes_alumnos WHERE id_estudiante = ?");
+        $stmt->execute([$idEst]);
+        logAudit($pdo, $authUser['id_usuario'], null, 'MATRICULA_ESTUDIANTES', 'ELIMINACION', "Ficha de estudiante #$idEst eliminada.");
+        echo json_encode(['ok' => true, 'mensaje' => 'Ficha estudiantil eliminada correctamente.']);
+        exit;
+    }
+}
+
+if ($route === 'pedagogico/semestres' && $method === 'POST') {
+    if (!in_array($authUser['rol_codigo'], ['DIRECTOR_UTP', 'ADMIN'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Acceso denegado: Solo UTP, Director o Sostenedor pueden configurar las fechas semestrales.']);
+        exit;
+    }
+
+    $anio = (int)($body['anio_escolar'] ?? 2026);
+    $semestresData = $body['semestres'] ?? [];
 
     $stmt = $pdo->prepare("
         INSERT INTO apx_ped_semestres_config (anio_escolar, numero_semestre, nombre, fecha_inicio, fecha_termino, activo, actualizado_por)
@@ -1231,7 +1286,6 @@ if ($route === 'pedagogico/libro' && $method === 'GET') {
         FROM apx_ped_leccionario_pid p
         INNER JOIN apx_acad_unidades_laborales t ON p.id_taller = t.id_taller
         INNER JOIN apx_sec_cuentas_acceso u ON p.id_docente = u.id_usuario
-        LEFT JOIN apx_sec_cuentas_acceso uap ON p.aprobado_por = uap.id_usuario
         ORDER BY p.fecha_clase DESC, p.id_clase DESC
     ")->fetchAll();
 
@@ -1254,23 +1308,21 @@ if ($route === 'pedagogico/libro' && $method === 'GET') {
     ")->fetchAll();
 
     $asistencias = $pdo->query("
-        SELECT a.*, CONCAT(e.nombres, ' ', e.apellidos) AS estudiante_nombre, m.grupo_funcionalidad, t.nombre AS taller_nombre,
-               bh.bloque_nombre, bh.hora_inicio, bh.hora_fin
+        SELECT a.*, CONCAT(e.nombres, ' ', e.apellidos) AS estudiante_nombre, m.grupo_funcionalidad, t.nombre AS taller_nombre
         FROM apx_ped_asistencia_alumnos a
         INNER JOIN apx_acad_expedientes_alumnos e ON a.id_estudiante = e.id_estudiante
         LEFT JOIN apx_acad_inscripciones_anuales m ON e.id_estudiante = m.id_estudiante AND m.anio_escolar = 2026
         INNER JOIN apx_acad_unidades_laborales t ON a.id_taller = t.id_taller
-        LEFT JOIN apx_rrhh_bloques_horarios bh ON a.id_horario = bh.id_horario
-        ORDER BY a.fecha DESC
+        ORDER BY a.fecha DESC, a.id_asistencia DESC
     ")->fetchAll();
 
     echo json_encode(['ok' => true, 'clasesPid' => $clasesPid, 'evaluaciones' => $evaluaciones, 'asistencias' => $asistencias]);
     exit;
 }
 
-// 4.4 Planificación Semanal PID: Creación / Edición Docente con PIN Obligatorio y Flujo de Aprobación UTP
+// 4.4 Planificación Semanal PID: Creación / Edición con PIN Obligatorio
 if ($route === 'pedagogico/pid' && $method === 'POST') {
-    requireRoles($authUser, ['DIRECTOR_UTP', 'DOCENTE', 'ESPECIALISTA_PIE', 'ADMIN'], 'Solo Docente Titular, Equipo PIE o Dirección/UTP están habilitados para firmar el Leccionario PID con PIN.');
+    requireRoles($authUser, ['DIRECTOR_UTP', 'MONITOR', 'DOCENTE', 'ESPECIALISTA_PIE', 'ADMIN'], 'Solo Monitor de Taller, Equipo PIE o Dirección/UTP están habilitados para firmar el Leccionario PID con PIN.');
     $pin = trim((string)($body['pin_firma'] ?? ''));
 
 if ($pin === '') {
@@ -1324,17 +1376,6 @@ if ($pin === '') {
         }
 
         resetFailedAttempts($pdo, (int)$user['id_usuario'], false);
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => 'Error al validar seguridad del PIN: ' . $e->getMessage()]);
-        exit;
-    }
-  
-}
 
         $selloInterno = hash('sha256', $authUser['id_usuario'] . '|' . ($body['unidad_tematica'] ?? '') . '|' . microtime(true));
         $stmt = $pdo->prepare("
@@ -1355,7 +1396,9 @@ if ($pin === '') {
 
         logAudit($pdo, $authUser['id_usuario'], null, 'LIBRO_CLASES_PID', 'FIRMA_DIGITAL', 'Clase PID registrada y validada (Firmado electrónicamente con PIN).');
 
-        $pdo->commit();
+        if ($pdo->inTransaction()) {
+            $pdo->commit();
+        }
 
         echo json_encode([
             'ok' => true,
@@ -1364,46 +1407,90 @@ if ($pin === '') {
         ]);
         exit;
     } catch (Throwable $e) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => 'Error al guardar la evaluación cualitativa: ' . $e->getMessage()]);
+        echo json_encode(['ok' => false, 'error' => 'Error al registrar clase PID: ' . $e->getMessage()]);
         exit;
     }
 }
 
-// 4.10 Endpoints individuales para retrocompatibilidad
+// 4.10 Endpoints de Asistencia Individual y Masiva (Checkbox)
 if ($route === 'pedagogico/asistencia' && $method === 'POST') {
     requireRoles($authUser, ['DIRECTOR_UTP', 'DOCENTE', 'MONITOR', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'ADMIN']);
-    $idEst = (int)$body['id_estudiante'];
-    $idTaller = (int)($body['id_taller'] ?? 1);
-    $idHorario = (int)($body['id_horario'] ?? 1);
-    $estado = $body['estado'] ?? 'PRESENTE';
-    $obs = $body['observacion'] ?? '';
 
-    $stmt = $pdo->prepare("
-        INSERT INTO apx_ped_asistencia_alumnos (id_estudiante, id_taller, id_horario, fecha, estado, observacion, registrado_por, firmado_digitalmente)
-        VALUES (?, ?, ?, CURDATE(), ?, ?, ?, 1)
-        ON DUPLICATE KEY UPDATE estado = VALUES(estado), observacion = VALUES(observacion), firmado_digitalmente = 1, registrado_por = VALUES(registrado_por)
-    ");
-    $stmt->execute([$idEst, $idTaller, $idHorario, $estado, $obs, $authUser['id_usuario']]);
+    // Soporte tanto para registro individual como para nómina masiva de checkboxes (registros: [...])
+    $registros = isset($body['registros']) && is_array($body['registros'])
+        ? $body['registros']
+        : [[
+            'id_estudiante' => (int)($body['id_estudiante'] ?? 0),
+            'id_taller' => (int)($body['id_taller'] ?? 1),
+            'estado' => $body['estado'] ?? 'PRESENTE',
+            'observacion' => $body['observacion'] ?? ''
+        ]];
 
-    if ($estado === 'AUSENTE') {
-        $stmtEst = $pdo->prepare("SELECT CONCAT(nombres, ' ', apellidos) AS nombre FROM apx_acad_expedientes_alumnos WHERE id_estudiante = ?");
-        $stmtEst->execute([$idEst]);
-        $nomEst = $stmtEst->fetchColumn() ?: "Estudiante #$idEst";
+    $ausentesCount = 0;
+    $presentesCount = 0;
 
-        $stmtNotif = $pdo->prepare("
-            INSERT INTO apx_sys_alertas_utp (id_emisor, id_destinatario, tipo, titulo, mensaje)
-            VALUES (?, NULL, 'ALERTA_INASISTENCIA', ?, ?)
-        ");
-        $stmtNotif->execute([
-            $authUser['id_usuario'],
-            "Alerta Automática de Inasistencia: $nomEst",
-            "Se registró ausencia en el Libro de Clases Digital para $nomEst. Se activa protocolo preventivo de contacto familiar UTP / Convivencia Escolar."
-        ]);
+    foreach ($registros as $regItem) {
+        $idEst = (int)($regItem['id_estudiante'] ?? 0);
+        if ($idEst <= 0) continue;
+        $idTaller = (int)($regItem['id_taller'] ?? 1);
+        $estado = in_array($regItem['estado'] ?? '', ['PRESENTE', 'AUSENTE', 'ATRASO', 'RETIRADO_ANTICIPADO', 'JUSTIFICADO_MEDICO'], true)
+            ? $regItem['estado']
+            : 'PRESENTE';
+        $obs = trim((string)($regItem['observacion'] ?? ''));
+
+        $stmtCheck = $pdo->prepare("SELECT id_asistencia FROM apx_ped_asistencia_alumnos WHERE id_estudiante = ? AND fecha = CURDATE() LIMIT 1");
+        $stmtCheck->execute([$idEst]);
+        $existingId = $stmtCheck->fetchColumn();
+
+        if ($existingId) {
+            $stmtUpd = $pdo->prepare("
+                UPDATE apx_ped_asistencia_alumnos
+                SET estado = ?, id_taller = ?, observacion = ?, registrado_por = ?, firmado_digitalmente = 1
+                WHERE id_asistencia = ?
+            ");
+            $stmtUpd->execute([$estado, $idTaller, $obs, $authUser['id_usuario'], $existingId]);
+        } else {
+            $stmtIns = $pdo->prepare("
+                INSERT INTO apx_ped_asistencia_alumnos (id_estudiante, id_taller, fecha, estado, observacion, registrado_por, firmado_digitalmente)
+                VALUES (?, ?, CURDATE(), ?, ?, ?, 1)
+            ");
+            $stmtIns->execute([$idEst, $idTaller, $estado, $obs, $authUser['id_usuario']]);
+        }
+
+        if ($estado === 'AUSENTE') {
+            $ausentesCount++;
+            $stmtEst = $pdo->prepare("SELECT CONCAT(nombres, ' ', apellidos) AS nombre FROM apx_acad_expedientes_alumnos WHERE id_estudiante = ?");
+            $stmtEst->execute([$idEst]);
+            $nomEst = $stmtEst->fetchColumn() ?: "Estudiante #$idEst";
+
+            $stmtNotif = $pdo->prepare("
+                INSERT INTO apx_sys_alertas_utp (id_emisor, id_destinatario, tipo, titulo, mensaje)
+                VALUES (?, NULL, 'ALERTA_INASISTENCIA', ?, ?)
+            ");
+            $stmtNotif->execute([
+                $authUser['id_usuario'],
+                "Alerta Automática de Inasistencia: $nomEst",
+                "Se registró ausencia en el Libro de Clases Digital para $nomEst. Se activa protocolo preventivo de contacto familiar UTP / Convivencia Escolar."
+            ]);
+        } else {
+            $presentesCount++;
+        }
     }
 
-    echo json_encode(['ok' => true, 'mensaje' => "Asistencia ($estado) actualizada y firmada en Libro Digital."]);
+    $msg = count($registros) > 1
+        ? "Nómina de asistencia guardada ({$presentesCount} presentes, {$ausentesCount} ausentes)."
+        : "Asistencia actualizada en el Libro de Clases Digital.";
+
+    echo json_encode([
+        'ok' => true,
+        'mensaje' => $msg,
+        'presentes' => $presentesCount,
+        'ausentes' => $ausentesCount
+    ]);
     exit;
 }
 
@@ -1411,8 +1498,8 @@ if ($route === 'pedagogico/evaluaciones' && $method === 'POST') {
     requireRoles($authUser, ['DIRECTOR_UTP', 'DOCENTE', 'ESPECIALISTA_PIE', 'MONITOR', 'ADMIN']);
     $stmt = $pdo->prepare("
         INSERT INTO apx_ped_evaluaciones_decreto83
-        (id_estudiante, id_taller, semestre, anio_escolar, indicador_competencia, dimension, nivel_logro, comentario_pedagogico, id_evaluador, fecha_evaluacion, es_borrador, hash_firma, fecha_firma)
-        VALUES (?, ?, 2, 2026, ?, ?, ?, ?, ?, CURDATE(), 0, ?, NOW())
+        (id_estudiante, id_taller, semestre, anio_escolar, indicador_competencia, dimension, nivel_logro, comentario_pedagogico, id_evaluador, fecha_evaluacion)
+        VALUES (?, ?, 2, 2026, ?, ?, ?, ?, ?, CURDATE())
     ");
     $stmt->execute([
         (int)$body['id_estudiante'],
@@ -1421,8 +1508,7 @@ if ($route === 'pedagogico/evaluaciones' && $method === 'POST') {
         $body['dimension'] ?? 'TECNICA_VOCACIONAL',
         $body['nivel_logro'] ?? 'LOGRADO',
         $body['comentario_pedagogico'] ?? '',
-        $authUser['id_usuario'],
-        $hashFirma
+        $authUser['id_usuario']
     ]);
     echo json_encode(['ok' => true, 'mensaje' => 'Evaluación formativa registrada correctamente.']);
     exit;
@@ -1582,7 +1668,10 @@ if ($route === 'paec/sos' && $method === 'POST') {
         exit;
     }
 
-    $suceso = $body['descripcion_breve'] ?? 'Desregulación Emocional y Conductual (DEC) Severa activada desde Botón SOS en Aula.';
+    $estudianteManual = trim((string)($body['estudiante_manual'] ?? ''));
+    $nombreEstudianteFinal = $estudianteManual !== '' ? $estudianteManual : $info['estudiante_nombre'];
+    $sucesoBase = $body['descripcion_breve'] ?? 'Desregulación Emocional y Conductual (DEC) Severa activada desde Botón SOS en Aula.';
+    $suceso = $estudianteManual !== '' ? "[Estudiante: $estudianteManual] $sucesoBase" : $sucesoBase;
     $ubicacion = $body['ubicacion'] ?? ($info['sala_ubicacion'] ?: 'Pabellón Técnico - Sala T1');
     $accionesAplicadas = 'Alerta SOS activada; consultar protocolo PAEC mediante el endpoint autorizado.';
 
@@ -1607,18 +1696,18 @@ if ($route === 'paec/sos' && $method === 'POST') {
     ");
     $stmtNotif->execute([
         $authUser['id_usuario'],
-        "SOS AULA ACTIVO: Desregulación Severa — " . $info['estudiante_nombre'],
+        "SOS AULA ACTIVO: Desregulación Severa — " . $nombreEstudianteFinal,
         "Ubicación: $ubicacion. Profesional SOS convocado: " . ($info['profesional_sos_nombre'] ?: 'Camila Vargas') . " (" . ($info['profesional_sos_telefono'] ?: '+56 9 8555 6677') . ")."
     ]);
 
-    logAudit($pdo, $authUser['id_usuario'], $idEst, 'PAEC_BOTON_SOS', 'ALERTA_SOS', "Disparo de Botón SOS en Aula ($ubicacion). Profesional SOS convocado: " . ($info['profesional_sos_nombre'] ?: 'PIE'));
+    logAudit($pdo, $authUser['id_usuario'], $idEst, 'PAEC_BOTON_SOS', 'ALERTA_SOS', "Disparo de Botón SOS en Aula ($ubicacion) para $nombreEstudianteFinal.");
 
     echo json_encode([
         'ok' => true,
         'mensaje' => 'Alerta SOS despachada inmediatamente al Profesional SOS designado en el PAEC.',
         'alerta' => [
             'id_incidencia' => $idIncidencia,
-            'estudiante' => $info['estudiante_nombre'],
+            'estudiante' => $nombreEstudianteFinal,
             'ubicacion' => $ubicacion,
             'taller' => $info['taller_nombre'] ?: 'Taller de Corte y Confección',
             'reportado_por' => $authUser['nombre_completo'],
@@ -1721,7 +1810,7 @@ if ($route === 'paec/convivencia' && $method === 'POST') {
 
 // 7. Portal Apoderados y Datos Consolidados para el Generador PDF en JS
 if (preg_match('#^apoderados/resumen/(\d+)$#', $route, $m) && $method === 'GET') {
-    requireRoles($authUser, ['APODERADO', 'DIRECTOR_UTP', 'DOCENTE', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'ADMIN', 'SOSTENEDOR']);
+    requireRoles($authUser, ['APODERADO', 'DIRECTOR_UTP', 'MONITOR', 'DOCENTE', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'ADMIN', 'SOSTENEDOR']);
     $idEst = (int)$m[1];
     $stmtEst = $pdo->prepare("
         SELECT e.*, m.numero_matricula, m.grupo_funcionalidad, m.jornada,
@@ -1803,7 +1892,7 @@ if ($route === 'seguridad/auditoria' && $method === 'GET') {
 // 9. Documentación Institucional (PAI, PAEC, PACI, IEP, IF, AN, PV) — Integración Figma
 $docsStoragePath = sys_get_temp_dir() . '/apandi_institutional_docs.json';
 if ($route === 'documentos' && $method === 'GET') {
-    requireRoles($authUser, ['SOSTENEDOR', 'DIRECTOR_UTP', 'ADMIN', 'DOCENTE', 'ESPECIALISTA_PIE', 'CONVIVENCIA']);
+    requireRoles($authUser, ['SOSTENEDOR', 'DIRECTOR_UTP', 'ADMIN', 'MONITOR', 'DOCENTE', 'ESPECIALISTA_PIE', 'CONVIVENCIA']);
     $stored = [];
     if (is_readable($docsStoragePath)) {
         $stored = json_decode((string)file_get_contents($docsStoragePath), true) ?: [];
@@ -1813,7 +1902,7 @@ if ($route === 'documentos' && $method === 'GET') {
 }
 
 if ($route === 'documentos' && $method === 'POST') {
-    requireRoles($authUser, ['DIRECTOR_UTP', 'ADMIN', 'DOCENTE', 'ESPECIALISTA_PIE', 'CONVIVENCIA']);
+    requireRoles($authUser, ['DIRECTOR_UTP', 'ADMIN', 'MONITOR', 'DOCENTE', 'ESPECIALISTA_PIE', 'CONVIVENCIA']);
     $idEst = (int)($body['studentId'] ?? ($body['id_estudiante'] ?? 1));
     $docType = (string)($body['type'] ?? ($body['documentType'] ?? ($body['templateId'] ?? 'pai')));
     $title = trim((string)($body['title'] ?? 'Documento Institucional'));
@@ -1859,15 +1948,34 @@ if ($route === 'documentos' && $method === 'POST') {
 if ($route === 'usuarios' && $method === 'GET') {
     requireRoles($authUser, ['ADMIN', 'DIRECTOR_UTP', 'SOSTENEDOR']);
     $usuarios = $pdo->query("
-        SELECT u.id_usuario, u.rut, u.nombres, u.apellidos, CONCAT(u.nombres, ' ', u.apellidos) AS name,
-               SUBSTRING_INDEX(u.email, '@', 1) AS username, u.email, u.telefono, u.especialidad,
+        SELECT u.id_usuario, u.id_usuario AS id, u.rut, u.nombres, u.apellidos, CONCAT(u.nombres, ' ', u.apellidos) AS name,
+               SUBSTRING_INDEX(u.email, '@', 1) AS username, u.email, u.telefono, u.especialidad, u.especialidad AS specialty,
                u.horas_contrato, u.activo, u.ultimo_acceso, r.codigo AS rol_codigo, r.nombre AS rol_nombre,
                LOWER(r.codigo) AS role
         FROM apx_sec_cuentas_acceso u
         INNER JOIN apx_sec_rbac_perfiles r ON u.id_rol = r.id_rol
         ORDER BY u.id_rol ASC, u.id_usuario ASC
     ")->fetchAll();
+    foreach ($usuarios as &$usr) {
+        $usr['activo'] = ((int)$usr['activo'] === 1);
+    }
+    unset($usr);
     echo json_encode(['ok' => true, 'usuarios' => $usuarios]);
+    exit;
+}
+
+if (preg_match('#^usuarios/(\d+)/toggle$#', $route, $m) && $method === 'PUT') {
+    requireRoles($authUser, ['ADMIN', 'DIRECTOR_UTP'], 'Solo Administración o Dirección/UTP pueden activar o suspender cuentas.');
+    $targetId = (int)$m[1];
+    if ($targetId === (int)$authUser['id_usuario']) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'No puede suspender su propia cuenta en sesión activa.']);
+        exit;
+    }
+    $stmtToggle = $pdo->prepare("UPDATE apx_sec_cuentas_acceso SET activo = IF(activo = 1, 0, 1) WHERE id_usuario = ?");
+    $stmtToggle->execute([$targetId]);
+    logAudit($pdo, $authUser['id_usuario'], null, 'CUENTAS_EQUIPO', 'ACTUALIZACION', "Cambio de estado activo/suspendido para cuenta #$targetId");
+    echo json_encode(['ok' => true, 'mensaje' => 'Estado de la cuenta actualizado correctamente.']);
     exit;
 }
 
@@ -1924,6 +2032,131 @@ if ($route === 'usuarios' && $method === 'POST') {
         http_response_code(400);
         echo json_encode(['ok' => false, 'error' => 'No fue posible crear la cuenta. El usuario, RUT o correo puede estar en uso.']);
     }
+    exit;
+}
+
+// 10.5 Catálogo Configurable de Salas / Espacios del Recinto y Gatillantes SOS (Admin / Sostenedor / UTP)
+$spacesConfigPath = sys_get_temp_dir() . '/apandi_spaces_sos_config.json';
+function loadSpacesSosConfig(PDO $pdo, string $path): array {
+    $talleres = $pdo->query("SELECT id_taller, codigo_mineduc, nombre, sala_ubicacion, capacidad_maxima FROM apx_acad_unidades_laborales WHERE activo = 1 ORDER BY id_taller ASC")->fetchAll();
+    $defaultExtraSpaces = [
+        ['id' => 'esp-sensorial', 'sala' => 'Sala de Regulación Sensorial PIE', 'detalle' => 'Pabellón Central - Contención PAEC'],
+        ['id' => 'esp-patio', 'sala' => 'Patio Central / Zona de Recreación', 'detalle' => 'Área Exterior Institucional'],
+        ['id' => 'esp-comedor', 'sala' => 'Comedor Institucional', 'detalle' => 'Pabellón Sur - Alimentación JUNAEB']
+    ];
+    $defaultReasons = [
+        'Sobrecarga sensorial auditiva por ruido de maquinaria o ambiente. Requiere traslado asistido a Sala Sensorial.',
+        'Frustración o bloqueo ante dificultad en actividad práctica de taller. Requiere mediación paso a paso.',
+        'Cambio imprevisto de rutina o transición de bloque sin anticipación visual.',
+        'Desregulación emocional en interacción grupal o conflicto con pares.',
+        'Malestar físico, fatiga o alteración de sueño reportada al ingreso.'
+    ];
+
+    $saved = [];
+    if (is_readable($path)) {
+        $saved = json_decode((string)file_get_contents($path), true) ?: [];
+    }
+    $extraSpaces = isset($saved['extra_spaces']) && is_array($saved['extra_spaces']) ? $saved['extra_spaces'] : $defaultExtraSpaces;
+    $reasons = isset($saved['sos_reasons']) && is_array($saved['sos_reasons']) ? $saved['sos_reasons'] : $defaultReasons;
+
+    $allSpaces = [];
+    foreach ($talleres as $t) {
+        $label = trim($t['sala_ubicacion'] . ' (' . $t['nombre'] . ')');
+        $allSpaces[] = [
+            'id' => 'taller-' . $t['id_taller'],
+            'id_taller' => (int)$t['id_taller'],
+            'codigo' => $t['codigo_mineduc'],
+            'sala' => $t['sala_ubicacion'],
+            'detalle' => $t['nombre'],
+            'capacidad' => (int)$t['capacidad_maxima'],
+            'label' => $label,
+            'es_taller' => true
+        ];
+    }
+    foreach ($extraSpaces as $sp) {
+        $label = !empty($sp['detalle']) ? ($sp['sala'] . ' (' . $sp['detalle'] . ')') : $sp['sala'];
+        $allSpaces[] = [
+            'id' => $sp['id'],
+            'sala' => $sp['sala'],
+            'detalle' => $sp['detalle'] ?? '',
+            'label' => $label,
+            'es_taller' => false
+        ];
+    }
+
+    return [
+        'espacios' => $allSpaces,
+        'extra_spaces' => $extraSpaces,
+        'sos_reasons' => array_values($reasons)
+    ];
+}
+
+if ($route === 'espacios' && $method === 'GET') {
+    $cfg = loadSpacesSosConfig($pdo, $spacesConfigPath);
+    echo json_encode(['ok' => true, 'espacios' => $cfg['espacios'], 'gatillantes_sos' => $cfg['sos_reasons']]);
+    exit;
+}
+
+if ($route === 'espacios' && $method === 'POST') {
+    requireRoles($authUser, ['ADMIN', 'SOSTENEDOR', 'DIRECTOR_UTP'], 'Solo Administración, Sostenedor o Dirección/UTP pueden configurar salas y opciones SOS.');
+    $cfg = loadSpacesSosConfig($pdo, $spacesConfigPath);
+    $action = $body['action'] ?? 'add_space';
+
+    if ($action === 'add_space') {
+        $sala = trim((string)($body['sala'] ?? ''));
+        $detalle = trim((string)($body['detalle'] ?? ''));
+        $esTaller = !empty($body['es_taller']);
+        if ($sala === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Debe indicar el nombre de la sala o espacio.']);
+            exit;
+        }
+        if ($esTaller) {
+            $codigo = 'TL-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $detalle ?: $sala), 0, 5)) . '-' . random_int(10, 99);
+            $stmtInsT = $pdo->prepare("INSERT INTO apx_acad_unidades_laborales (codigo_mineduc, nombre, nivel_decreto, capacidad_maxima, sala_ubicacion, activo) VALUES (?, ?, 'Nivel Laboral', ?, ?, 1)");
+            $stmtInsT->execute([$codigo, $detalle ?: $sala, (int)($body['capacidad'] ?? 15), $sala]);
+        } else {
+            $cfg['extra_spaces'][] = [
+                'id' => 'esp-' . time() . '-' . random_int(10, 99),
+                'sala' => $sala,
+                'detalle' => $detalle
+            ];
+            @file_put_contents($spacesConfigPath, json_encode(['extra_spaces' => $cfg['extra_spaces'], 'sos_reasons' => $cfg['sos_reasons']], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        }
+        logAudit($pdo, $authUser['id_usuario'], null, 'CONFIGURACION_ESPACIOS', 'CREACION', "Nuevo espacio registrado: $sala ($detalle)");
+    } elseif ($action === 'delete_space') {
+        $id = (string)($body['id'] ?? '');
+        if (strpos($id, 'taller-') === 0) {
+            $idT = (int)str_replace('taller-', '', $id);
+            $pdo->prepare("UPDATE apx_acad_unidades_laborales SET activo = 0 WHERE id_taller = ?")->execute([$idT]);
+        } else {
+            $cfg['extra_spaces'] = array_values(array_filter($cfg['extra_spaces'], fn($s) => ($s['id'] ?? '') !== $id));
+            @file_put_contents($spacesConfigPath, json_encode(['extra_spaces' => $cfg['extra_spaces'], 'sos_reasons' => $cfg['sos_reasons']], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        }
+        logAudit($pdo, $authUser['id_usuario'], null, 'CONFIGURACION_ESPACIOS', 'ELIMINACION', "Espacio eliminado del catálogo: $id");
+    } elseif ($action === 'add_reason') {
+        $texto = trim((string)($body['texto'] ?? ''));
+        if ($texto !== '' && !in_array($texto, $cfg['sos_reasons'], true)) {
+            $cfg['sos_reasons'][] = $texto;
+            @file_put_contents($spacesConfigPath, json_encode(['extra_spaces' => $cfg['extra_spaces'], 'sos_reasons' => $cfg['sos_reasons']], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            logAudit($pdo, $authUser['id_usuario'], null, 'CONFIGURACION_SOS', 'CREACION', "Nuevo motivo SOS predefinido agregado.");
+        }
+    } elseif ($action === 'delete_reason') {
+        $idx = (int)($body['index'] ?? -1);
+        if (isset($cfg['sos_reasons'][$idx])) {
+            array_splice($cfg['sos_reasons'], $idx, 1);
+            @file_put_contents($spacesConfigPath, json_encode(['extra_spaces' => $cfg['extra_spaces'], 'sos_reasons' => $cfg['sos_reasons']], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            logAudit($pdo, $authUser['id_usuario'], null, 'CONFIGURACION_SOS', 'ELIMINACION', "Motivo SOS eliminado.");
+        }
+    }
+
+    $updated = loadSpacesSosConfig($pdo, $spacesConfigPath);
+    echo json_encode([
+        'ok' => true,
+        'mensaje' => 'Catálogo institucional de salas y alertas SOS actualizado.',
+        'espacios' => $updated['espacios'],
+        'gatillantes_sos' => $updated['sos_reasons']
+    ]);
     exit;
 }
 

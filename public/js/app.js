@@ -63,43 +63,46 @@ const ROLE_CONFIG = {
     hasPin: true
   },
   ADMIN: {
-    label: 'Administrador TI / Seguridad',
-    defaultTab: 'tab-auditoria',
+    label: 'Administrador Institucional',
+    defaultTab: 'tab-dashboard',
     allowedTabs: [
       'tab-dashboard',
+      'tab-sostenedor',
       'tab-estudiantes',
       'tab-buscar-rut',
+      'tab-documentos',
+      'tab-libro',
+      'tab-apoderados',
       'tab-auditoria',
       'tab-configuracion'
     ],
     canManageStudents: true,
-    canEditDocuments: false,
+    canEditDocuments: true,
     canAccessClinical: false,
     canWriteClinical: false,
     canWritePid: false,
     canWriteEval: false,
-    canMarkAttendance: false,
-    canTriggerSos: false,
+    canMarkAttendance: true,
+    canTriggerSos: true,
     canWriteConvivencia: false,
     canManageUsers: true,
     canUseStaffClock: true,
-    hasPin: false
+    hasPin: true
   },
-  DOCENTE: {
-    label: 'Profesor Educacion Diferencial',
+  MONITOR: {
+    label: 'Monitor de Oficio / Taller Laboral',
     defaultTab: 'tab-dashboard',
     allowedTabs: [
       'tab-dashboard',
       'tab-estudiantes',
       'tab-buscar-rut',
-      'tab-documentos',
       'tab-libro',
       'tab-paec',
       'tab-apoderados',
       'tab-configuracion'
     ],
     canManageStudents: false,
-    canEditDocuments: true,
+    canEditDocuments: false,
     canAccessClinical: false,
     canWriteClinical: false,
     canWritePid: true,
@@ -111,23 +114,24 @@ const ROLE_CONFIG = {
     canUseStaffClock: true,
     hasPin: true
   },
-  MONITOR: {
+  DOCENTE: {
     label: 'Monitor de Oficio / Taller Laboral',
-    defaultTab: 'tab-libro',
+    defaultTab: 'tab-dashboard',
     allowedTabs: [
       'tab-dashboard',
       'tab-estudiantes',
       'tab-buscar-rut',
       'tab-libro',
       'tab-paec',
+      'tab-apoderados',
       'tab-configuracion'
     ],
     canManageStudents: false,
     canEditDocuments: false,
     canAccessClinical: false,
     canWriteClinical: false,
-    canWritePid: false,
-    canWriteEval: false,
+    canWritePid: true,
+    canWriteEval: true,
     canMarkAttendance: true,
     canTriggerSos: true,
     canWriteConvivencia: false,
@@ -239,8 +243,252 @@ class SgiApandiApplication {
 
     this.initTheme();
     this.initEventListeners();
+    this.initSearchableSelects();
     this.startChileClock();
     this.api.onSosAlert((alerta) => this.showSosBanner(alerta));
+  }
+
+  // ===========================================================================
+  // 0.0 COMBOBOX UNIVERSAL: TODOS LOS DESPLEGABLES (<select>) CON FILTRO AL ESCRIBIR
+  // ===========================================================================
+
+  initSearchableSelects() {
+    const normalizeText = (str) =>
+      String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+    const normalizeCompact = (str) => normalizeText(str).replace(/[.\-\s]/g, '');
+
+    const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+    document.querySelectorAll('select').forEach((sel) => {
+      if (sel.dataset.searchableEnhanced === '1') return;
+      sel.dataset.searchableEnhanced = '1';
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'apandi-combobox relative w-full';
+      if (sel.classList.contains('mt-1')) wrapper.classList.add('mt-1');
+      if (sel.classList.contains('mt-1.5')) wrapper.classList.add('mt-1.5');
+
+      sel.parentNode.insertBefore(wrapper, sel);
+      wrapper.appendChild(sel);
+
+      const originalClasses = sel.className
+        .replace(/\bmt-1(\.5)?\b/g, '')
+        .replace(/\bw-full\b/g, '')
+        .trim();
+      sel.classList.add('hidden');
+
+      const inputWrap = document.createElement('div');
+      inputWrap.className = 'relative w-full';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.placeholder = 'Escribe para buscar o selecciona...';
+      input.className = `apandi-combobox-input w-full pr-9 cursor-pointer ${
+        originalClasses ||
+        'rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-semibold bg-white text-slate-900'
+      }`;
+
+      const iconBtn = document.createElement('button');
+      iconBtn.type = 'button';
+      iconBtn.tabIndex = -1;
+      iconBtn.className =
+        'absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-700 p-1 transition';
+      iconBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+
+      const menu = document.createElement('div');
+      menu.className =
+        'apandi-combobox-menu hidden absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl divide-y divide-slate-100 text-xs';
+
+      inputWrap.appendChild(input);
+      inputWrap.appendChild(iconBtn);
+      wrapper.appendChild(inputWrap);
+      wrapper.appendChild(menu);
+
+      let activeIdx = -1;
+      let isFiltering = false;
+
+      const syncInputFromSelect = () => {
+        if (isFiltering) return;
+        const opt = sel.options[sel.selectedIndex] || sel.options[0];
+        input.value = opt ? opt.textContent.trim() : '';
+      };
+
+      if (protoDesc && protoDesc.get && protoDesc.set) {
+        Object.defineProperty(sel, 'value', {
+          configurable: true,
+          get() {
+            return protoDesc.get.call(this);
+          },
+          set(val) {
+            protoDesc.set.call(this, val);
+            syncInputFromSelect();
+          }
+        });
+      }
+
+      const chooseOption = (optVal) => {
+        isFiltering = false;
+        sel.value = optVal;
+        const opt = Array.from(sel.options).find((o) => o.value === String(optVal)) || sel.options[sel.selectedIndex];
+        input.value = opt ? opt.textContent.trim() : '';
+        menu.classList.add('hidden');
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      const renderMenuOptions = (query = '') => {
+        const qNorm = normalizeText(query);
+        const qComp = normalizeCompact(query);
+        const allOpts = Array.from(sel.options);
+
+        const filtered = !qNorm
+          ? allOpts
+          : allOpts.filter((o) => {
+              if (o.value === '__OTRO__') return true;
+              const txtNorm = normalizeText(o.textContent);
+              const txtComp = normalizeCompact(o.textContent);
+              return txtNorm.includes(qNorm) || (qComp.length >= 2 && txtComp.includes(qComp));
+            });
+
+        if (filtered.length === 0) {
+          menu.innerHTML = `<div class="px-3.5 py-2.5 text-slate-400 italic">No se encontraron opciones para "${query}"</div>`;
+          activeIdx = -1;
+          return;
+        }
+
+        menu.innerHTML = filtered
+          .map((o, idx) => {
+            const isSelected = o.value === sel.value;
+            return `
+              <div
+                data-opt-value="${String(o.value).replace(/"/g, '&quot;')}"
+                data-opt-idx="${idx}"
+                class="apandi-combobox-option px-3.5 py-2.5 cursor-pointer transition flex items-center justify-between gap-2 ${
+                  isSelected
+                    ? 'bg-teal-50/80 font-bold text-teal-900'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }"
+              >
+                <span class="truncate">${o.textContent.trim()}</span>
+                ${
+                  isSelected
+                    ? `<svg class="text-teal-700 shrink-0" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+
+        activeIdx = 0;
+        menu.querySelectorAll('.apandi-combobox-option').forEach((itemEl) => {
+          itemEl.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            chooseOption(itemEl.dataset.optValue);
+          });
+        });
+      };
+
+      const openMenu = (filterQuery = '') => {
+        document.querySelectorAll('.apandi-combobox-menu').forEach((m) => {
+          if (m !== menu) m.classList.add('hidden');
+        });
+        renderMenuOptions(filterQuery);
+        menu.classList.remove('hidden');
+      };
+
+      input.addEventListener('focus', () => {
+        openMenu('');
+        setTimeout(() => input.select(), 10);
+      });
+
+      input.addEventListener('click', () => {
+        if (menu.classList.contains('hidden')) {
+          openMenu('');
+          input.select();
+        }
+      });
+
+      iconBtn.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        if (menu.classList.contains('hidden')) {
+          input.focus();
+          openMenu('');
+          input.select();
+        } else {
+          isFiltering = false;
+          menu.classList.add('hidden');
+          syncInputFromSelect();
+        }
+      });
+
+      input.addEventListener('input', () => {
+        isFiltering = true;
+        openMenu(input.value);
+      });
+
+      input.addEventListener('keydown', (ev) => {
+        const items = Array.from(menu.querySelectorAll('.apandi-combobox-option'));
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          if (menu.classList.contains('hidden')) {
+            openMenu('');
+            return;
+          }
+          if (items.length === 0) return;
+          activeIdx = (activeIdx + 1) % items.length;
+          items.forEach((el, i) => el.classList.toggle('is-active', i === activeIdx));
+          items[activeIdx]?.scrollIntoView({ block: 'nearest' });
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (items.length === 0) return;
+          activeIdx = (activeIdx - 1 + items.length) % items.length;
+          items.forEach((el, i) => el.classList.toggle('is-active', i === activeIdx));
+          items[activeIdx]?.scrollIntoView({ block: 'nearest' });
+        } else if (ev.key === 'Enter') {
+          if (!menu.classList.contains('hidden')) {
+            ev.preventDefault();
+            const targetItem = items[activeIdx >= 0 ? activeIdx : 0];
+            if (targetItem) {
+              chooseOption(targetItem.dataset.optValue);
+            }
+          }
+        } else if (ev.key === 'Escape') {
+          isFiltering = false;
+          menu.classList.add('hidden');
+          syncInputFromSelect();
+        }
+      });
+
+      input.addEventListener('blur', () => {
+        setTimeout(() => {
+          isFiltering = false;
+          menu.classList.add('hidden');
+          syncInputFromSelect();
+        }, 120);
+      });
+
+      const observer = new MutationObserver(() => {
+        syncInputFromSelect();
+      });
+      observer.observe(sel, { childList: true, subtree: true, attributes: true });
+
+      sel._syncSearchableCombobox = syncInputFromSelect;
+      syncInputFromSelect();
+    });
+  }
+
+  syncAllSearchableSelects() {
+    document.querySelectorAll('select').forEach((sel) => {
+      if (typeof sel._syncSearchableCombobox === 'function') {
+        sel._syncSearchableCombobox();
+      }
+    });
   }
 
   // ===========================================================================
@@ -306,8 +554,8 @@ class SgiApandiApplication {
   // ===========================================================================
 
   getRoleConfig() {
-    const roleCode = this.api.user?.rol_codigo || 'DOCENTE';
-    return ROLE_CONFIG[roleCode] || ROLE_CONFIG.DOCENTE;
+    const roleCode = this.api.user?.rol_codigo || 'MONITOR';
+    return ROLE_CONFIG[roleCode] || ROLE_CONFIG.MONITOR;
   }
 
   canAccessTab(tabId) {
@@ -383,11 +631,20 @@ class SgiApandiApplication {
       .getElementById('convivenciaInterventionPanel')
       ?.classList.toggle('hidden', !cfg.canWriteConvivencia);
 
-    // 9. Creacion de cuentas de usuario y tarjeta PIN
+    // 9. Creacion de cuentas de usuario, tarjeta PIN y configuracion de salas/espacios (Admin / Sostenedor / UTP)
+    const canConfigSpaces = ['ADMIN', 'SOSTENEDOR', 'DIRECTOR_UTP'].includes(
+      String(this.api.user?.rol_codigo || '').toUpperCase()
+    );
     document
       .getElementById('btnOpenCreateUserModal')
       ?.classList.toggle('hidden', !cfg.canManageUsers);
     document.getElementById('settingsPinCard')?.classList.toggle('hidden', !cfg.hasPin);
+    document
+      .getElementById('spacesAndSosConfigSection')
+      ?.classList.toggle('hidden', !canConfigSpaces);
+    document
+      .getElementById('btnSosConfigSpacesShortcut')
+      ?.classList.toggle('hidden', !canConfigSpaces);
   }
 
   initEventListeners() {
@@ -398,19 +655,9 @@ class SgiApandiApplication {
       await this.performLogin(email, pass);
     });
 
-    document.getElementById('semestresConfigForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await this.saveSemestersConfig();
-    });
-
-    document.getElementById('bloqueForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await this.saveBlockConfig();
-    });
-
     document.getElementById('pidForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      await this.submitPidClass(false);
+      await this.submitPidClass();
     });
 
     document.getElementById('evalForm')?.addEventListener('submit', async (e) => {
@@ -453,6 +700,16 @@ class SgiApandiApplication {
       await this.submitChangePin();
     });
 
+    document.getElementById('addSpaceForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await this.submitAddSpace();
+    });
+
+    document.getElementById('addSosReasonForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await this.submitAddSosReason();
+    });
+
     document.addEventListener('click', (e) => {
       const box = document.getElementById('globalSearchResults');
       const input = document.getElementById('globalSearchInput');
@@ -492,8 +749,8 @@ class SgiApandiApplication {
       type === 'error'
         ? SVG_ICONS.alert
         : type === 'warning'
-        ? SVG_ICONS.alert
-        : SVG_ICONS.check;
+          ? SVG_ICONS.alert
+          : SVG_ICONS.check;
 
     const toast = document.createElement('div');
     toast.className = `p-4 rounded-2xl shadow-2xl border-l-4 ${colors[type] || colors.success} text-xs font-semibold flex items-center justify-between gap-3 transition-all`;
@@ -587,8 +844,8 @@ class SgiApandiApplication {
     const status = rawStatus.includes('retir')
       ? 'retirado'
       : rawStatus.includes('egres') || rawStatus.includes('prac')
-      ? 'egresado'
-      : 'activo';
+        ? 'egresado'
+        : 'activo';
 
     const contact = {
       address: raw.contact?.address || meta.contact?.address || raw.direccion || 'Av. Los Pajaritos 3450',
@@ -627,9 +884,9 @@ class SgiApandiApplication {
       primaryDiagnosis:
         cleanText(
           raw.educational?.primaryDiagnosis ||
-            meta.educational?.primaryDiagnosis ||
-            raw.diagnostico_principal ||
-            raw.diagnostico_resumen
+          meta.educational?.primaryDiagnosis ||
+          raw.diagnostico_principal ||
+          raw.diagnostico_resumen
         ) || 'Discapacidad Intelectual Leve a Moderada / TEA Nivel 1',
       secondaryDiagnosis: raw.educational?.secondaryDiagnosis || meta.educational?.secondaryDiagnosis || '',
       entryTest:
@@ -659,16 +916,16 @@ class SgiApandiApplication {
       pedagogicalObservations:
         cleanText(
           raw.educational?.pedagogicalObservations ||
-            meta.educational?.pedagogicalObservations ||
-            (typeof raw.observaciones_ingreso === 'string' && !raw.observaciones_ingreso.trim().startsWith('{')
-              ? raw.observaciones_ingreso
-              : 'Participa activamente en su grupo funcional.')
+          meta.educational?.pedagogicalObservations ||
+          (typeof raw.observaciones_ingreso === 'string' && !raw.observaciones_ingreso.trim().startsWith('{')
+            ? raw.observaciones_ingreso
+            : 'Participa activamente en su grupo funcional.')
         ),
       medicalHistory:
         cleanText(
           raw.educational?.medicalHistory ||
-            meta.educational?.medicalHistory ||
-            'Evaluación diagnóstica integral vigente y controles de salud al día.'
+          meta.educational?.medicalHistory ||
+          'Evaluación diagnóstica integral vigente y controles de salud al día.'
         )
     };
 
@@ -759,16 +1016,16 @@ class SgiApandiApplication {
     const grid = document.getElementById('devAccountsModalGrid');
     if (!grid) return;
 
-    const accounts = window.APANDI_DEV_ACCOUNTS || [
-      { nombre_completo: 'Carolina Andrea Muñoz Tapia', rol_codigo: 'DOCENTE', rol_nombre: 'Docente Titular Educación Diferencial', username: 'cmunoz', email: 'cmunoz@apandi.cl', rut: '17.654.321-8', especialidad: 'Educadora Diferencial' },
+    const rawAccounts = window.APANDI_DEV_ACCOUNTS || [
+      { nombre_completo: 'Jorge Eduardo Fuentes Bravo', rol_codigo: 'MONITOR', rol_nombre: 'Monitor Vocacional de Taller', username: 'jfuentes', email: 'jfuentes@apandi.cl', rut: '16.543.210-9', especialidad: 'Monitor Vocacional Taller Textil' },
       { nombre_completo: 'Camila Ignacia Vargas Herrera', rol_codigo: 'ESPECIALISTA_PIE', rol_nombre: 'Especialista PIE', username: 'cvargas.pie', email: 'cvargas.pie@apandi.cl', rut: '18.234.567-1', especialidad: 'Psicóloga Educacional / Coordinadora PIE' },
       { nombre_completo: 'Marcela Paz Rojas Contreras', rol_codigo: 'DIRECTOR_UTP', rol_nombre: 'Directora / Jefa UTP', username: 'utp', email: 'utp@apandi.cl', rut: '13.876.543-2', especialidad: 'Directora / Jefa Unidad Técnico-Pedagógica' },
       { nombre_completo: 'Hernán Patricio Valdivia Montes', rol_codigo: 'SOSTENEDOR', rol_nombre: 'Sostenedor Institucional', username: 'sostenedor', email: 'sostenedor@apandi.cl', rut: '10.234.567-8', especialidad: 'Representante Legal / Sostenedor' },
       { nombre_completo: 'Javiera Paz Morales Araya', rol_codigo: 'CONVIVENCIA', rol_nombre: 'Encargada de Convivencia Escolar', username: 'convivencia', email: 'convivencia@apandi.cl', rut: '16.890.123-4', especialidad: 'Trabajadora Social / Convivencia Escolar' },
-      { nombre_completo: 'Jorge Eduardo Fuentes Bravo', rol_codigo: 'MONITOR', rol_nombre: 'Monitor Vocacional de Taller', username: 'jfuentes', email: 'jfuentes@apandi.cl', rut: '16.543.210-9', especialidad: 'Monitor Vocacional Taller Textil' },
       { nombre_completo: 'Patricia Elena Gómez Díaz', rol_codigo: 'APODERADO', rol_nombre: 'Apoderado / Familia', username: 'pgomez.familia', email: 'pgomez.familia@gmail.com', rut: '12.345.678-5', especialidad: 'Apoderada Titular' },
       { nombre_completo: 'Roberto Andrés Soto Valdés', rol_codigo: 'ADMIN', rol_nombre: 'Administrador Institucional', username: 'admin', email: 'admin@apandi.cl', rut: '15.432.198-K', especialidad: 'Administrador de Plataforma' }
     ];
+    const accounts = rawAccounts.filter((acc) => acc.rol_codigo !== 'DOCENTE');
 
     const currentEmail = this.api.user?.email || '';
 
@@ -776,19 +1033,17 @@ class SgiApandiApplication {
       .map((acc) => {
         const isCurrent = currentEmail && currentEmail.toLowerCase() === String(acc.email).toLowerCase();
         return `
-          <div class="flex flex-col justify-between rounded-2xl border ${
-            isCurrent ? 'border-teal-500 bg-teal-50/50' : 'border-slate-200 bg-slate-50/70'
+          <div class="flex flex-col justify-between rounded-2xl border ${isCurrent ? 'border-teal-500 bg-teal-50/50' : 'border-slate-200 bg-slate-50/70'
           } p-4 transition hover:border-teal-400">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <span class="rounded-lg bg-teal-100 px-2.5 py-0.5 text-[11px] font-extrabold text-teal-900 uppercase">
                   ${acc.rol_codigo}
                 </span>
-                ${
-                  isCurrent
-                    ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">Sesión actual</span>`
-                    : `<span class="font-mono text-[11px] text-slate-500">RUT ${acc.rut}</span>`
-                }
+                ${isCurrent
+            ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">Sesión actual</span>`
+            : `<span class="font-mono text-[11px] text-slate-500">RUT ${acc.rut}</span>`
+          }
               </div>
               <h4 class="mt-2 font-bold text-slate-900 text-sm">${acc.nombre_completo}</h4>
               <p class="text-xs text-slate-500">${acc.rol_nombre || acc.especialidad}</p>
@@ -878,6 +1133,11 @@ class SgiApandiApplication {
       return;
     }
 
+    if (String(this.api.user.rol_codigo || '').toUpperCase() === 'DOCENTE') {
+      await this.quickLogin('jfuentes@apandi.cl');
+      return;
+    }
+
     document.getElementById('loginScreen')?.classList.add('hidden');
 
     const u = this.api.user;
@@ -906,6 +1166,7 @@ class SgiApandiApplication {
     this.applyRolePermissionsUI();
 
     await this.loadStudentsAndWorkshops();
+    await this.loadSpacesAndSosConfig();
 
     if (cfg.allowedTabs.includes('tab-sostenedor')) {
       await this.loadSostenedorDashboard();
@@ -1006,7 +1267,6 @@ class SgiApandiApplication {
     document.getElementById(subtabId)?.classList.remove('hidden');
 
     const map = {
-      'book-config': 'btnSubtabConfig',
       'book-pid': 'btnSubtabPid',
       'book-asistencia': 'btnSubtabAsist',
       'book-evaluaciones': 'btnSubtabEval'
@@ -1015,22 +1275,11 @@ class SgiApandiApplication {
       const btn = document.getElementById(btnId);
       if (!btn) return;
       if (panel === subtabId) {
-        btn.className = 'book-subtab bg-white text-apandi-900 shadow-sm px-3.5 py-2 rounded-lg transition font-extrabold border border-slate-200';
+        btn.className = 'book-subtab bg-white text-teal-900 shadow-sm px-3.5 py-2 rounded-lg transition font-extrabold';
       } else {
         btn.className = 'book-subtab text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-lg transition font-bold';
       }
     });
-
-    if (subtabId === 'book-config') {
-      this.loadSemestersConfig();
-      this.loadBlocksConfig();
-    } else if (subtabId === 'book-pid') {
-      this.loadPidSection();
-    } else if (subtabId === 'book-asistencia') {
-      this.updateAttendanceBlocksDropdown();
-    } else if (subtabId === 'book-evaluaciones') {
-      this.loadQualitativeEvaluationsSection();
-    }
   }
 
   handleGlobalSearch(query) {
@@ -1164,11 +1413,10 @@ class SgiApandiApplication {
               </div>
               <div class="flex items-center gap-2">
                 <span class="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">${d.rol_codigo}</span>
-                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  Number(d.activo ?? 1) === 1
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-rose-100 text-rose-800'
-                }">
+                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${Number(d.activo ?? 1) === 1
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-rose-100 text-rose-800'
+              }">
                   ${Number(d.activo ?? 1) === 1 ? 'ACTIVO' : 'SUSPENDIDO'}
                 </span>
               </div>
@@ -1197,22 +1445,26 @@ class SgiApandiApplication {
       }).format(new Date());
     }
 
+    const roleCode = String(this.api.user?.rol_codigo || 'MONITOR').toUpperCase();
     const total = this.students.length;
     const active = this.students.filter((s) => s.status === 'activo').length;
-    const retired = this.students.filter((s) => s.status === 'retirado').length;
+    const groupACount = this.students.filter((s) => s.grupo_funcionalidad === 'GRUPO_A').length;
+    const groupBCount = this.students.filter((s) => s.grupo_funcionalidad === 'GRUPO_B').length;
     const totalDocs = this.documents.length;
+    const workshopsCount = (this.workshops || []).length || 3;
+    const spacesCount = (this.configuredSpaces || []).length || 6;
+    const activeUsersCount =
+      (this.users || []).filter((u) => String(u.rol_codigo || '').toUpperCase() !== 'DOCENTE').length || 7;
 
-    const kpiTotal = document.getElementById('kpiTotalStudents');
-    if (kpiTotal) kpiTotal.textContent = String(total);
+    const attRecords = this.currentAttendanceRecords || [];
+    const absentToday = attRecords.filter((a) => a.estado === 'AUSENTE').length;
+    const presentToday = Math.max(0, total - absentToday);
+    const attendancePctToday = total > 0 ? Math.round((presentToday / total) * 100) : 100;
 
-    const kpiActive = document.getElementById('kpiActiveStudents');
-    if (kpiActive) kpiActive.textContent = String(active);
-
-    const kpiRetired = document.getElementById('kpiRetiredStudents');
-    if (kpiRetired) kpiRetired.textContent = String(retired);
-
-    const kpiDocs = document.getElementById('kpiTotalDocs');
-    if (kpiDocs) kpiDocs.textContent = String(totalDocs);
+    const upcoming = this.students
+      .filter((s) => s.reevaluationDate)
+      .slice()
+      .sort((a, b) => String(a.reevaluationDate).localeCompare(String(b.reevaluationDate)));
 
     const navStu = document.getElementById('navStudentsCount');
     if (navStu) navStu.textContent = String(total);
@@ -1220,6 +1472,267 @@ class SgiApandiApplication {
     const navDocs = document.getElementById('navDocsCount');
     if (navDocs) navDocs.textContent = String(totalDocs);
 
+    const roleDescriptions = {
+      MONITOR:
+        'Panel Operativo de Taller Laboral • Control de asistencia diaria por checkbox, grupos funcionales (A/B) y seguridad PAEC en sala.',
+      ESPECIALISTA_PIE:
+        'Panel Multiprofesional PIE • Gestión de expedientes clínicos, Planes de Apoyo Individual (PAI/PACI), reevaluaciones y protocolos PAEC.',
+      CONVIVENCIA:
+        'Panel de Convivencia Escolar • Monitoreo de protocolos PAEC, alertas SOS en aula, bitácora de intervenciones y retención escolar.',
+      DIRECTOR_UTP:
+        'Panel de Dirección y UTP • Supervisión técnico-pedagógica, asistencia institucional, visación de Libro Digital PID y cobertura PIE.',
+      ADMIN:
+        'Panel de Administración Institucional • Gestión de cuentas del equipo, salas y espacios del recinto, base estudiantil y seguridad.',
+      SOSTENEDOR:
+        'Panel Ejecutivo de Sostenedor • Control de matrícula oficial, asistencia declarada para subvención, dotación y capacidad por taller.'
+    };
+    const descEl = document.getElementById('welcomeRoleDescription');
+    if (descEl) {
+      descEl.textContent =
+        roleDescriptions[roleCode] ||
+        'Estado operativo de la comunidad APANDI • Educación Especial y Formación Laboral.';
+    }
+
+    // 1. Renderizar 4 KPIs adaptados específicamente a cada tipo de usuario
+    const kpiGrid = document.getElementById('dashboardKpiGrid');
+    if (kpiGrid) {
+      let kpiCards = [];
+
+      if (roleCode === 'MONITOR' || roleCode === 'DOCENTE') {
+        kpiCards = [
+          {
+            title: 'Estudiantes en Taller',
+            value: `${active} / ${total}`,
+            note: `${groupACount} en Grupo A (Autonomía) • ${groupBCount} en Grupo B (Apoyo)`,
+            colorClass: 'bg-teal-50 text-teal-700',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-estudiantes')"
+          },
+          {
+            title: 'Asistencia Hoy en Taller',
+            value: `${presentToday} / ${total} (${attendancePctToday}%)`,
+            note: absentToday === 0 ? 'Nómina completa presente hoy' : `${absentToday} ausencia(s) con alerta a UTP`,
+            colorClass: 'bg-emerald-50 text-emerald-700',
+            icon: SVG_ICONS.check,
+            onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
+          },
+          {
+            title: 'Grupos Funcionales de Aula',
+            value: `${groupACount} A  |  ${groupBCount} B`,
+            note: 'Actividades diversificadas en taller práctico',
+            colorClass: 'bg-sky-50 text-sky-700',
+            icon: SVG_ICONS.book,
+            onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-pid')"
+          },
+          {
+            title: 'Protocolos PAEC & SOS Sala',
+            value: `${total} Activos`,
+            note: 'Acompañamiento emocional y botón SOS disponible',
+            colorClass: 'bg-amber-50 text-amber-700',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-paec')"
+          }
+        ];
+      } else if (roleCode === 'ESPECIALISTA_PIE') {
+        kpiCards = [
+          {
+            title: 'Expedientes Clínicos PIE',
+            value: `${total}`,
+            note: '100% con diagnóstico e intervención multiprofesional',
+            colorClass: 'bg-teal-50 text-teal-700',
+            icon: SVG_ICONS.heart,
+            onClick: "window.app.switchTab('tab-clinico')"
+          },
+          {
+            title: 'Planes PAI / PACI Vigentes',
+            value: `${total}`,
+            note: `${groupBCount} con adecuación Grupo B • ${groupACount} en Grupo A`,
+            colorClass: 'bg-sky-50 text-sky-700',
+            icon: SVG_ICONS.doc,
+            onClick: "window.app.switchTab('tab-documentos')"
+          },
+          {
+            title: 'Protocolos PAEC y Guardia SOS',
+            value: `${total} Alumnos`,
+            note: 'Estrategias de contención etapa 1, 2 y 3 activas',
+            colorClass: 'bg-rose-50 text-rose-700',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-paec')"
+          },
+          {
+            title: 'Próximas Reevaluaciones PIE',
+            value: `${upcoming.length}`,
+            note: 'Fechas programadas en calendario clínico semestral',
+            colorClass: 'bg-amber-50 text-amber-700',
+            icon: SVG_ICONS.clock,
+            onClick: "window.app.switchTab('tab-estudiantes')"
+          }
+        ];
+      } else if (roleCode === 'CONVIVENCIA') {
+        kpiCards = [
+          {
+            title: 'Planes PAEC en Seguimiento',
+            value: `${total}`,
+            note: 'Acuerdos de co-responsabilidad familiar vigentes',
+            colorClass: 'bg-teal-50 text-teal-700',
+            icon: SVG_ICONS.heart,
+            onClick: "window.app.switchTab('tab-paec')"
+          },
+          {
+            title: 'Retención y Asistencia Hoy',
+            value: `${attendancePctToday}%`,
+            note: `${presentToday} presentes • ${absentToday} ausentes en monitoreo`,
+            colorClass: 'bg-emerald-50 text-emerald-700',
+            icon: SVG_ICONS.check,
+            onClick: "window.app.switchTab('tab-estudiantes')"
+          },
+          {
+            title: 'Salas con Cobertura SOS',
+            value: `${spacesCount} Espacios`,
+            note: 'Monitoreo de alertas de desregulación en recinto',
+            colorClass: 'bg-rose-50 text-rose-700',
+            icon: SVG_ICONS.alert,
+            onClick: "window.app.switchTab('tab-paec')"
+          },
+          {
+            title: 'Vinculación Familia & Informes',
+            value: `${total} Familias`,
+            note: 'Comunicación y seguimiento psicosocial activo',
+            colorClass: 'bg-sky-50 text-sky-700',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-apoderados')"
+          }
+        ];
+      } else if (roleCode === 'ADMIN') {
+        kpiCards = [
+          {
+            title: 'Cuentas del Equipo Activas',
+            value: `${activeUsersCount}`,
+            note: 'Perfiles institucionales habilitados en sistema',
+            colorClass: 'bg-teal-50 text-teal-700',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-auditoria')"
+          },
+          {
+            title: 'Salas y Espacios Registrados',
+            value: `${spacesCount}`,
+            note: `${workshopsCount} talleres laborales + espacios del recinto`,
+            colorClass: 'bg-sky-50 text-sky-700',
+            icon: SVG_ICONS.building,
+            onClick: 'window.app.openSpacesConfiguration()'
+          },
+          {
+            title: 'Base de Estudiantes Matriculados',
+            value: `${total}`,
+            note: `${active} activos • Importación y exportación Excel`,
+            colorClass: 'bg-emerald-50 text-emerald-700',
+            icon: SVG_ICONS.check,
+            onClick: "window.app.switchTab('tab-estudiantes')"
+          },
+          {
+            title: 'Seguridad y Auditoría Activa',
+            value: '100% Operativo',
+            note: 'Control de accesos y bloqueo anti-fuerza bruta',
+            colorClass: 'bg-amber-50 text-amber-700',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-auditoria')"
+          }
+        ];
+      } else if (roleCode === 'SOSTENEDOR') {
+        kpiCards = [
+          {
+            title: 'Matrícula Oficial Vigente',
+            value: `${active} / ${total}`,
+            note: 'Capacidad autorizada en talleres: 41 cupos',
+            colorClass: 'bg-teal-50 text-teal-700',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-sostenedor')"
+          },
+          {
+            title: 'Asistencia Media Institucional',
+            value: `${attendancePctToday}%`,
+            note: 'Base de cálculo de subvención educacional mensual',
+            colorClass: 'bg-emerald-50 text-emerald-700',
+            icon: SVG_ICONS.check,
+            onClick: "window.app.switchTab('tab-sostenedor')"
+          },
+          {
+            title: 'Dotación y Personal Activo',
+            value: `${activeUsersCount} Funcionarios`,
+            note: 'Equipo directivo, monitores, especialistas PIE y convivencia',
+            colorClass: 'bg-sky-50 text-sky-700',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-auditoria')"
+          },
+          {
+            title: 'Talleres y Salas Habilitadas',
+            value: `${workshopsCount} Talleres / ${spacesCount} Salas`,
+            note: 'Infraestructura y equipamiento laboral operativo',
+            colorClass: 'bg-amber-50 text-amber-700',
+            icon: SVG_ICONS.building,
+            onClick: 'window.app.openSpacesConfiguration()'
+          }
+        ];
+      } else {
+        // DIRECTOR_UTP y otros perfiles de gestión académica
+        kpiCards = [
+          {
+            title: 'Matrícula Total y Grupos',
+            value: `${active} / ${total}`,
+            note: `${groupACount} Grupo A • ${groupBCount} Grupo B • 1 Práctica Dual`,
+            colorClass: 'bg-teal-50 text-teal-700',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-estudiantes')"
+          },
+          {
+            title: 'Asistencia Diaria Hoy',
+            value: `${attendancePctToday}%`,
+            note: `${presentToday} presentes de ${total} estudiantes`,
+            colorClass: 'bg-emerald-50 text-emerald-700',
+            icon: SVG_ICONS.check,
+            onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
+          },
+          {
+            title: 'Próximas Reevaluaciones PIE',
+            value: `${upcoming.length}`,
+            note: 'Seguimiento técnico-pedagógico y diagnóstico al día',
+            colorClass: 'bg-amber-50 text-amber-700',
+            icon: SVG_ICONS.clock,
+            onClick: "window.app.switchTab('tab-clinico')"
+          },
+          {
+            title: 'Planes e Informes Emitidos',
+            value: `${Math.max(totalDocs, total)}`,
+            note: 'PAI, PACI, PAEC e Informes para la Familia',
+            colorClass: 'bg-sky-50 text-sky-700',
+            icon: SVG_ICONS.doc,
+            onClick: "window.app.switchTab('tab-documentos')"
+          }
+        ];
+      }
+
+      kpiGrid.innerHTML = kpiCards
+        .map(
+          (c) => `
+          <div onclick="${c.onClick}" role="button"
+            class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-200/30 transition hover:-translate-y-0.5 hover:border-teal-300 cursor-pointer">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-slate-500">${c.title}</p>
+                <p class="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950">${c.value}</p>
+              </div>
+              <div class="rounded-xl p-3 shrink-0 ${c.colorClass}">
+                ${c.icon}
+              </div>
+            </div>
+            <p class="mt-4 text-xs text-slate-500 font-medium">${c.note}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // 2. Distribución por curso / taller laboral
     const distBox = document.getElementById('dashboardCourseDistribution');
     if (distBox) {
       const byCourseMap = new Map();
@@ -1251,35 +1764,249 @@ class SgiApandiApplication {
       }
     }
 
+    // 3. Panel Secundario Derecho adaptado al Rol del Usuario
+    const secTitle = document.getElementById('dashboardSecondaryTitle');
+    const secSub = document.getElementById('dashboardSecondarySubtitle');
     const reevalBox = document.getElementById('dashboardUpcomingReevaluations');
-    if (reevalBox) {
-      const upcoming = this.students
-        .filter((s) => s.reevaluationDate)
-        .slice()
-        .sort((a, b) => String(a.reevaluationDate).localeCompare(String(b.reevaluationDate)))
-        .slice(0, 5);
 
-      if (upcoming.length === 0) {
-        reevalBox.innerHTML = `<p class="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">Sin reevaluaciones próximas registradas.</p>`;
-      } else {
-        reevalBox.innerHTML = upcoming
+    if (reevalBox) {
+      if (roleCode === 'MONITOR' || roleCode === 'DOCENTE') {
+        if (secTitle) secTitle.textContent = 'Estado de Asistencia y Grupos en Taller';
+        if (secSub) secSub.textContent = 'Nómina activa hoy y modalidad de apoyo en aula';
+        reevalBox.innerHTML = this.students
+          .slice(0, 5)
+          .map((s) => {
+            const reg = attRecords.find((a) => Number(a.id_estudiante) === Number(s.id_estudiante));
+            const est = reg ? reg.estado : 'PRESENTE';
+            const badgeCls =
+              est === 'AUSENTE'
+                ? 'bg-red-100 text-red-800'
+                : est === 'ATRASO'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-emerald-100 text-emerald-800';
+            return `
+              <button type="button"
+                onclick="window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
+                class="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3 text-left transition hover:border-teal-200 hover:bg-teal-50/40">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">${s.fullName}</p>
+                  <p class="text-xs text-slate-500">${s.workshop} • ${
+                    s.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A' : 'Grupo B'
+                  }</p>
+                </div>
+                <span class="rounded-lg px-2.5 py-1 text-[11px] font-bold ${badgeCls}">
+                  ${est}
+                </span>
+              </button>
+            `;
+          })
+          .join('');
+      } else if (roleCode === 'ADMIN' || roleCode === 'SOSTENEDOR') {
+        if (secTitle) secTitle.textContent = 'Salas y Talleres Registrados en el Recinto';
+        if (secSub) secSub.textContent = 'Infraestructura activa y catálogo de ubicaciones SOS';
+        const spaces = (this.configuredSpaces || []).slice(0, 5);
+        reevalBox.innerHTML =
+          spaces
+            .map(
+              (sp) => `
+              <button type="button"
+                onclick="window.app.openSpacesConfiguration()"
+                class="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3 text-left transition hover:border-teal-200 hover:bg-teal-50/40">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">${sp.sala}</p>
+                  <p class="text-xs text-slate-500">${sp.detalle || 'Espacio institucional'}</p>
+                </div>
+                <span class="rounded-lg bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800">
+                  ${sp.es_taller ? 'Taller' : 'Sala'}
+                </span>
+              </button>
+            `
+            )
+            .join('') ||
+          `<p class="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">Sin salas registradas.</p>`;
+      } else if (roleCode === 'CONVIVENCIA') {
+        if (secTitle) secTitle.textContent = 'Protocolos PAEC y Acompañamiento Activo';
+        if (secSub) secSub.textContent = 'Estudiantes con plan de regulación emocional vigente';
+        reevalBox.innerHTML = this.students
+          .slice(0, 5)
           .map(
             (s) => `
             <button type="button"
-              onclick="window.app.viewStudentProfile(${s.id_estudiante})"
-              class="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3.5 text-left transition hover:border-teal-200 hover:bg-teal-50/40">
+              onclick="window.app.switchTab('tab-paec')"
+              class="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3 text-left transition hover:border-teal-200 hover:bg-teal-50/40">
               <div>
                 <p class="text-sm font-semibold text-slate-900">${s.fullName}</p>
-                <p class="text-xs text-slate-500">${s.course} | RUT ${s.rut}</p>
+                <p class="text-xs text-slate-500">${s.workshop} • SOS: ${s.profesional_sos_nombre || 'Equipo PIE'}</p>
               </div>
-              <span class="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                ${this.formatDateCL(s.reevaluationDate)}
+              <span class="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+                PAEC Activo
               </span>
             </button>
           `
           )
           .join('');
+      } else {
+        if (secTitle) secTitle.textContent = 'Próximas reevaluaciones PIE';
+        if (secSub) secSub.textContent = 'Fechas programadas por el equipo multiprofesional';
+        if (upcoming.length === 0) {
+          reevalBox.innerHTML = `<p class="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">Sin reevaluaciones próximas registradas.</p>`;
+        } else {
+          reevalBox.innerHTML = upcoming
+            .slice(0, 5)
+            .map(
+              (s) => `
+              <button type="button"
+                onclick="window.app.viewStudentProfile(${s.id_estudiante})"
+                class="flex w-full items-center justify-between rounded-xl border border-slate-100 p-3.5 text-left transition hover:border-teal-200 hover:bg-teal-50/40">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">${s.fullName}</p>
+                  <p class="text-xs text-slate-500">${s.course} | RUT ${s.rut}</p>
+                </div>
+                <span class="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                  ${this.formatDateCL(s.reevaluationDate)}
+                </span>
+              </button>
+            `
+            )
+            .join('');
+        }
       }
+    }
+
+    // 4. Botones de Acción Rápida adaptados al Rol
+    const quickGrid = document.getElementById('dashboardQuickActionsGrid');
+    if (quickGrid) {
+      let actions = [];
+      if (roleCode === 'MONITOR' || roleCode === 'DOCENTE') {
+        actions = [
+          {
+            label: 'Pasar asistencia por Checkbox',
+            icon: SVG_ICONS.check,
+            onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-asistencia')"
+          },
+          {
+            label: 'Registrar clase PID con PIN',
+            icon: SVG_ICONS.book,
+            onClick: "window.app.switchTab('tab-libro'); window.app.switchBookSubtab('book-pid')"
+          },
+          {
+            label: 'Ver protocolos PAEC del taller',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-paec')"
+          },
+          {
+            label: 'Buscar estudiante por RUT',
+            icon: SVG_ICONS.search,
+            onClick: "window.app.switchTab('tab-buscar-rut')"
+          }
+        ];
+      } else if (roleCode === 'ESPECIALISTA_PIE') {
+        actions = [
+          {
+            label: 'Abrir Expediente Clínico PIE',
+            icon: SVG_ICONS.heart,
+            onClick: "window.app.switchTab('tab-clinico')"
+          },
+          {
+            label: 'Emitir documento PAI / PACI',
+            icon: SVG_ICONS.doc,
+            onClick: "window.app.switchTab('tab-documentos')"
+          },
+          {
+            label: 'Protocolos PAEC y Bitácora SOS',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-paec')"
+          },
+          {
+            label: 'Buscar estudiante por RUT',
+            icon: SVG_ICONS.search,
+            onClick: "window.app.switchTab('tab-buscar-rut')"
+          }
+        ];
+      } else if (roleCode === 'CONVIVENCIA') {
+        actions = [
+          {
+            label: 'Registrar intervención PAEC',
+            icon: SVG_ICONS.heart,
+            onClick: "window.app.switchTab('tab-paec')"
+          },
+          {
+            label: 'Activar Alerta SOS en Aula',
+            icon: SVG_ICONS.alert,
+            onClick: 'window.app.openSosModal()'
+          },
+          {
+            label: 'Portal Familia e Informes PDF',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-apoderados')"
+          },
+          {
+            label: 'Buscar estudiante por RUT',
+            icon: SVG_ICONS.search,
+            onClick: "window.app.switchTab('tab-buscar-rut')"
+          }
+        ];
+      } else if (roleCode === 'ADMIN' || roleCode === 'SOSTENEDOR') {
+        actions = [
+          {
+            label: 'Configurar Salas y Espacios SOS',
+            icon: SVG_ICONS.building,
+            onClick: 'window.app.openSpacesConfiguration()'
+          },
+          {
+            label: 'Gestionar Cuentas del Equipo',
+            icon: SVG_ICONS.users,
+            onClick: "window.app.switchTab('tab-auditoria')"
+          },
+          {
+            label: 'Gobierno, Matrícula y Dotación',
+            icon: SVG_ICONS.shield,
+            onClick: "window.app.switchTab('tab-sostenedor')"
+          },
+          {
+            label: 'Base de Estudiantes y Excel',
+            icon: SVG_ICONS.doc,
+            onClick: "window.app.switchTab('tab-estudiantes')"
+          }
+        ];
+      } else {
+        actions = [
+          {
+            label: 'Supervisar Libro de Clases Digital',
+            icon: SVG_ICONS.book,
+            onClick: "window.app.switchTab('tab-libro')"
+          },
+          {
+            label: 'Revisar Expedientes Clínicos PIE',
+            icon: SVG_ICONS.heart,
+            onClick: "window.app.switchTab('tab-clinico')"
+          },
+          {
+            label: 'Emitir Documentación PAI / PACI',
+            icon: SVG_ICONS.doc,
+            onClick: "window.app.switchTab('tab-documentos')"
+          },
+          {
+            label: 'Buscar estudiante por RUT',
+            icon: SVG_ICONS.search,
+            onClick: "window.app.switchTab('tab-buscar-rut')"
+          }
+        ];
+      }
+
+      quickGrid.innerHTML = actions
+        .map(
+          (a) => `
+          <button type="button" onclick="${a.onClick}"
+            class="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md">
+            <span class="rounded-xl bg-slate-50 p-2.5 text-slate-600 group-hover:bg-teal-50 group-hover:text-teal-700">
+              ${a.icon}
+            </span>
+            <span class="text-sm font-semibold text-slate-700">${a.label}</span>
+          </button>
+        `
+        )
+        .join('');
     }
   }
 
@@ -1359,8 +2086,8 @@ class SgiApandiApplication {
             const style = isSOS
               ? 'bg-red-50 border-red-300 text-red-950'
               : isAbsence
-              ? 'bg-amber-50 border-amber-300 text-amber-950'
-              : 'bg-teal-50/70 border-teal-200 text-slate-800';
+                ? 'bg-amber-50 border-amber-300 text-amber-950'
+                : 'bg-teal-50/70 border-teal-200 text-slate-800';
             return `
               <div class="p-3.5 rounded-xl border ${style} text-xs space-y-1">
                 <div class="flex items-center justify-between font-extrabold">
@@ -1513,7 +2240,7 @@ class SgiApandiApplication {
       const sel = document.getElementById(id);
       if (!sel) return;
       const prev = sel.value;
-      sel.innerHTML = this.students
+      const optionsHtml = this.students
         .map(
           (s) =>
             `<option value="${s.id_estudiante}">${s.fullName} - RUT ${s.rut} (${
@@ -1521,7 +2248,11 @@ class SgiApandiApplication {
             })</option>`
         )
         .join('');
-      if (prev && this.students.some((st) => String(st.id_estudiante) === String(prev))) {
+      sel.innerHTML =
+        id === 'sosStudentSelect'
+          ? optionsHtml + `<option value="__OTRO__">Otro (escribir estudiante manualmente)...</option>`
+          : optionsHtml;
+      if (prev && (prev === '__OTRO__' || this.students.some((st) => String(st.id_estudiante) === String(prev)))) {
         sel.value = prev;
       }
     });
@@ -1616,8 +2347,8 @@ class SgiApandiApplication {
           s.status === 'activo'
             ? 'bg-emerald-50 text-emerald-700'
             : s.status === 'retirado'
-            ? 'bg-rose-50 text-rose-700'
-            : 'bg-amber-50 text-amber-700';
+              ? 'bg-rose-50 text-rose-700'
+              : 'bg-amber-50 text-amber-700';
 
         return `
           <tr class="transition hover:bg-slate-50/80">
@@ -1660,25 +2391,22 @@ class SgiApandiApplication {
                   class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
                   Ver ficha
                 </button>
-                ${
-                  cfg.canEditDocuments
-                    ? `<button type="button" onclick="window.app.openDocumentEditor('pai', ${s.id_estudiante})"
+                ${cfg.canEditDocuments
+            ? `<button type="button" onclick="window.app.openDocumentEditor('pai', ${s.id_estudiante})"
                         class="rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100">
                         Documento
                       </button>`
-                    : ''
-                }
-                ${
-                  cfg.canAccessClinical
-                    ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
+            : ''
+          }
+                ${cfg.canAccessClinical
+            ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
                         class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800" title="Expediente Clínico PIE">
                         PIE
                       </button>`
-                    : ''
-                }
-                ${
-                  cfg.canManageStudents
-                    ? `<button type="button" onclick="window.app.openEditStudentModal(${s.id_estudiante})"
+            : ''
+          }
+                ${cfg.canManageStudents
+            ? `<button type="button" onclick="window.app.openEditStudentModal(${s.id_estudiante})"
                         class="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100" title="Editar ficha">
                         ${SVG_ICONS.edit}
                       </button>
@@ -1686,8 +2414,8 @@ class SgiApandiApplication {
                         class="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50" title="Eliminar ficha">
                         ${SVG_ICONS.trash}
                       </button>`
-                    : ''
-                }
+            : ''
+          }
               </div>
             </td>
           </tr>
@@ -1757,9 +2485,8 @@ class SgiApandiApplication {
 
       await this.loadStudentsAndWorkshops();
 
-      const info = `Importación completada: ${res.created || 0} nuevos, ${res.updated || 0} actualizados${
-        res.skipped?.length ? ` (${res.skipped.length} omitidos)` : ''
-      }.`;
+      const info = `Importación completada: ${res.created || 0} nuevos, ${res.updated || 0} actualizados${res.skipped?.length ? ` (${res.skipped.length} omitidos)` : ''
+        }.`;
       if (msgBox) {
         msgBox.textContent = info;
         msgBox.classList.remove('hidden');
@@ -2013,34 +2740,31 @@ class SgiApandiApplication {
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              ${
-                cfg.canEditDocuments
-                  ? `<button type="button"
+              ${cfg.canEditDocuments
+          ? `<button type="button"
                       onclick="window.app.closeStudentProfileModal(); window.app.openDocumentEditor('pai', ${s.id_estudiante});"
                       class="rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-slate-900 hover:bg-teal-50">
                       Crear documento
                     </button>`
-                  : ''
-              }
-              ${
-                cfg.canAccessClinical
-                  ? `<button type="button"
+          : ''
+        }
+              ${cfg.canAccessClinical
+          ? `<button type="button"
                       onclick="window.app.closeStudentProfileModal(); window.app.openStudentClinical(${s.id_estudiante});"
                       class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-500">
                       ${SVG_ICONS.heart}
                       <span>Expediente PIE</span>
                     </button>`
-                  : ''
-              }
-              ${
-                cfg.canManageStudents
-                  ? `<button type="button"
+          : ''
+        }
+              ${cfg.canManageStudents
+          ? `<button type="button"
                       onclick="window.app.closeStudentProfileModal(); window.app.openEditStudentModal(${s.id_estudiante});"
                       class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10">
                       Editar ficha
                     </button>`
-                  : ''
-              }
+          : ''
+        }
               <button type="button"
                 onclick="window.print()"
                 class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10">
@@ -2099,23 +2823,21 @@ class SgiApandiApplication {
           <div class="rounded-2xl border border-slate-200 p-5">
             <div class="flex items-center justify-between">
               <h4 class="font-semibold text-slate-900">5. Documentos emitidos (${relatedDocs.length})</h4>
-              ${
-                cfg.canEditDocuments
-                  ? `<button type="button"
+              ${cfg.canEditDocuments
+          ? `<button type="button"
                       onclick="window.app.closeStudentProfileModal(); window.app.openDocumentEditor('pai', ${s.id_estudiante});"
                       class="text-xs font-semibold text-teal-700 hover:underline">
                       + Nuevo documento institucional
                     </button>`
-                  : ''
-              }
+          : ''
+        }
             </div>
-            ${
-              relatedDocs.length === 0
-                ? `<p class="mt-3 text-sm text-slate-500">Aún no se han generado documentos para este estudiante.</p>`
-                : `<div class="mt-3 grid gap-2.5 md:grid-cols-2">
+            ${relatedDocs.length === 0
+          ? `<p class="mt-3 text-sm text-slate-500">Aún no se han generado documentos para este estudiante.</p>`
+          : `<div class="mt-3 grid gap-2.5 md:grid-cols-2">
                     ${relatedDocs
-                      .map(
-                        (doc) => `
+            .map(
+              (doc) => `
                         <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm border border-slate-200/70">
                           <div>
                             <p class="font-semibold text-slate-800">${doc.title}</p>
@@ -2125,22 +2847,21 @@ class SgiApandiApplication {
                             <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold capitalize text-slate-600 border border-slate-200">
                               ${doc.status}
                             </span>
-                            ${
-                              cfg.allowedTabs.includes('tab-documentos')
-                                ? `<button type="button"
+                            ${cfg.allowedTabs.includes('tab-documentos')
+                  ? `<button type="button"
                                     onclick="window.app.closeStudentProfileModal(); window.app.openDocumentEditor('${doc.templateId}', ${s.id_estudiante}, '${doc.id}');"
                                     class="text-xs font-semibold text-teal-700 hover:underline">
                                     Abrir
                                   </button>`
-                                : ''
-                            }
+                  : ''
+                }
                           </div>
                         </div>
                       `
-                      )
-                      .join('')}
+            )
+            .join('')}
                   </div>`
-            }
+        }
           </div>
         </div>
       `;
@@ -2207,9 +2928,16 @@ class SgiApandiApplication {
       return;
     }
 
-    const matches = this.students.filter((s) =>
+    let matches = this.students.filter((s) =>
       window.ApandiCrypto.normalizeRut(s.rut || '').includes(clean)
     );
+
+    if (matches.length === 0 && clean.length >= 8) {
+      const cleanBody = clean.slice(0, -1);
+      matches = this.students.filter((s) =>
+        window.ApandiCrypto.normalizeRut(s.rut || '').slice(0, -1).includes(cleanBody)
+      );
+    }
 
     if (matches.length === 0) {
       resultsContainer.innerHTML = `
@@ -2244,23 +2972,21 @@ class SgiApandiApplication {
               class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               Abrir ficha
             </button>
-            ${
-              cfg.canEditDocuments
-                ? `<button type="button" onclick="window.app.openDocumentEditor('pai', ${s.id_estudiante})"
+            ${cfg.canEditDocuments
+            ? `<button type="button" onclick="window.app.openDocumentEditor('pai', ${s.id_estudiante})"
                     class="rounded-xl bg-[#087c78] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#066a67]">
                     Generar documento
                   </button>`
-                : ''
-            }
-            ${
-              cfg.canAccessClinical
-                ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
+            : ''
+          }
+            ${cfg.canAccessClinical
+            ? `<button type="button" onclick="window.app.openStudentClinical(${s.id_estudiante})"
                     class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800">
                     ${SVG_ICONS.heart}
                     <span>Ficha PIE</span>
                   </button>`
-                : ''
-            }
+            : ''
+          }
           </div>
         </div>
       `
@@ -2326,8 +3052,8 @@ class SgiApandiApplication {
         recentBox.innerHTML = `
           <div class="divide-y divide-slate-100">
             ${this.documents
-              .map(
-                (doc) => `
+            .map(
+              (doc) => `
                 <div class="flex flex-col justify-between gap-3 px-6 py-4 md:flex-row md:items-center hover:bg-slate-50/70 transition">
                   <div>
                     <div class="flex items-center gap-2">
@@ -2353,8 +3079,8 @@ class SgiApandiApplication {
                   </div>
                 </div>
               `
-              )
-              .join('')}
+            )
+            .join('')}
           </div>
         `;
       }
@@ -2458,9 +3184,8 @@ class SgiApandiApplication {
         } else if (s) {
           const lowerKey = String(secKey).toLowerCase();
           if (idx === 0) {
-            prefill = `${s.fullName} (RUT ${s.rut}), curso ${s.course}, taller ${s.workshop}. Diagnóstico: ${
-              s.educational?.primaryDiagnosis || 'En evaluación'
-            }. Fortalezas: ${s.educational?.strengths || 'Participación activa'}.`;
+            prefill = `${s.fullName} (RUT ${s.rut}), curso ${s.course}, taller ${s.workshop}. Diagnóstico: ${s.educational?.primaryDiagnosis || 'En evaluación'
+              }. Fortalezas: ${s.educational?.strengths || 'Participación activa'}.`;
           } else if (
             lowerKey.includes('apoyo') ||
             lowerKey.includes('adecuacion') ||
@@ -2469,9 +3194,8 @@ class SgiApandiApplication {
           ) {
             prefill = s.educational?.supportNeeds || '';
           } else if (lowerKey.includes('familia') || lowerKey.includes('acuerdo') || lowerKey.includes('family')) {
-            prefill = `Apoderado titular: ${s.contact?.guardianName || 'Familiar'} (${
-              s.contact?.guardianPhone || ''
-            }). Comunicación permanente con equipo APANDI.`;
+            prefill = `Apoderado titular: ${s.contact?.guardianName || 'Familiar'} (${s.contact?.guardianPhone || ''
+              }). Comunicación permanente con equipo APANDI.`;
           }
         }
 
@@ -2652,15 +3376,15 @@ class SgiApandiApplication {
           <strong>Diagnóstico:</strong> ${s?.educational?.primaryDiagnosis || ''}
         </p>
         ${(tpl.sections || [])
-          .map((sec) => {
-            const secKey = typeof sec === 'string' ? sec : sec.key;
-            const secLabel = typeof sec === 'string' ? sec : sec.label;
-            return `
+        .map((sec) => {
+          const secKey = typeof sec === 'string' ? sec : sec.key;
+          const secLabel = typeof sec === 'string' ? sec : sec.label;
+          return `
               <h3 style="color: #087c78;">${secLabel}</h3>
               <p>${(data.content[secKey] || 'Sin observaciones registradas.').replace(/\n/g, '<br/>')}</p>
             `;
-          })
-          .join('')}
+        })
+        .join('')}
         <h3>Observaciones Adicionales</h3>
         <p>${(data.observations || 'Sin observaciones adicionales.').replace(/\n/g, '<br/>')}</p>
         <br/><hr/>
@@ -2684,48 +3408,12 @@ class SgiApandiApplication {
   // ===========================================================================
 
   async loadPedagogicalBook() {
-    await Promise.all([
-      this.loadSemestersConfig(),
-      this.loadBlocksConfig(),
-      this.loadPidSection()
-    ]);
-  }
-
-  // ---------------------------------------------------------------------------
-  // 5.1 Sub-vista 1: Configuración de Semestres y Bloques Horarios
-  // ---------------------------------------------------------------------------
-
-  async loadSemestersConfig() {
     try {
-      const res = await this.api.request('pedagogico/semestres');
-      if (!res.ok) return;
-      this.semestres = res.semestres || [];
+      const data = await this.api.request('pedagogico/libro');
 
-      const sem1 = this.semestres.find((s) => Number(s.numero_semestre) === 1);
-      const sem2 = this.semestres.find((s) => Number(s.numero_semestre) === 2);
-
-      if (sem1) {
-        const inpIni = document.getElementById('sem1Inicio');
-        const inpFin = document.getElementById('sem1Termino');
-        const chk = document.getElementById('sem1Activo');
-        if (inpIni) inpIni.value = sem1.fecha_inicio;
-        if (inpFin) inpFin.value = sem1.fecha_termino;
-        if (chk) chk.checked = !!Number(sem1.activo);
-      }
-
-      if (sem2) {
-        const inpIni = document.getElementById('sem2Inicio');
-        const inpFin = document.getElementById('sem2Termino');
-        const chk = document.getElementById('sem2Activo');
-        if (inpIni) inpIni.value = sem2.fecha_inicio;
-        if (inpFin) inpFin.value = sem2.fecha_termino;
-        if (chk) chk.checked = !!Number(sem2.activo);
-      }
-
-      const semActivo = this.semestres.find((s) => Number(s.activo) === 1) || sem2 || sem1;
-      const weeksBox = document.getElementById('semestersWeeksList');
-      if (weeksBox && semActivo && semActivo.semanas) {
-        weeksBox.innerHTML = semActivo.semanas
+      const pidBox = document.getElementById('pidClassesList');
+      if (pidBox && data.clasesPid) {
+        pidBox.innerHTML = data.clasesPid
           .map(
             (c) => `
             <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
@@ -2760,409 +3448,54 @@ class SgiApandiApplication {
           .join('');
       }
 
-      const attBox = document.getElementById('attendanceStudentList');
-      if (attBox) {
-        attBox.innerHTML = this.students
-          .map((s) => {
-            const reg = (data.asistencias || []).find(
-              (a) => Number(a.id_estudiante) === Number(s.id_estudiante)
-            );
-            const estado = reg ? reg.estado : 'PRESENTE';
-            const badgeColor =
-              estado === 'PRESENTE'
-                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                : estado === 'AUSENTE'
-                ? 'bg-red-100 text-red-800 border-red-300'
-                : 'bg-amber-100 text-amber-800 border-amber-300';
+      this.currentAttendanceRecords = data.asistencias || [];
+      this.renderAttendanceChecklist();
 
+      const evalBox = document.getElementById('evaluationsList');
+      if (evalBox && data.evaluaciones) {
+        evalBox.innerHTML = data.evaluaciones
+          .map((ev) => {
+            const color =
+              ev.nivel_logro === 'LOGRADO'
+                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                : ev.nivel_logro === 'EN_DESARROLLO'
+                  ? 'bg-teal-100 text-teal-900 border-teal-300'
+                  : 'bg-amber-100 text-amber-900 border-amber-300';
             return `
-              <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
-                <div class="flex items-center gap-3">
-                  <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${badgeColor}">${estado}</span>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2">
+                <div class="flex items-start justify-between gap-2">
                   <div>
-                    <div class="font-extrabold text-slate-900 text-sm">${s.fullName}</div>
-                    <div class="text-[11px] text-slate-500">${s.workshop} | <strong>${
-              s.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Más Funcional)' : 'Grupo B (Mayor Apoyo)'
-            }</strong></div>
+                    <span class="text-[10px] font-bold uppercase text-slate-500">${ev.dimension.replace(/_/g, ' ')}</span>
+                    <h4 class="font-extrabold text-slate-900 text-sm">${ev.estudiante_nombre}</h4>
                   </div>
+                  <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border shrink-0 ${color}">
+                    ${ev.nivel_logro.replace(/_/g, ' ')}
+                  </span>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                  <button onclick="window.app.saveStudentAttendance(${s.id_estudiante}, ${s.id_taller || 1}, 'PRESENTE')"
-                    class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg transition">
-                    ${SVG_ICONS.check}
-                    <span>Presente</span>
-                  </button>
-                  <button onclick="window.app.saveStudentAttendance(${s.id_estudiante}, ${s.id_taller || 1}, 'AUSENTE')"
-                    class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-lg transition">
-                    ${SVG_ICONS.close}
-                    <span>Ausente (Alerta UTP)</span>
-                  </button>
-                  <button onclick="window.app.saveStudentAttendance(${s.id_estudiante}, ${s.id_taller || 1}, 'ATRASO')"
-                    class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-lg transition">
-                    ${SVG_ICONS.clock}
-                    <span>Atraso</span>
-                  </button>
-                </div>
+                <p class="font-semibold text-slate-800">${ev.indicador_competencia}</p>
+                <p class="text-[11px] text-slate-500 italic">"${ev.comentario_pedagogico || 'Sin observación adicional'}"</p>
               </div>
-              <h4 class="font-extrabold text-slate-900 text-xs mt-1">${b.bloque_nombre}</h4>
-              <p class="text-[11px] text-slate-500">${b.taller_nombre} • Docente: ${b.docente_nombre}</p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="window.app.editBlock(${b.id_horario})"
-                class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs">
-                ✏️ Editar
-              </button>
-              <button type="button" onclick="window.app.selectBlockForAssignment(${b.id_horario})"
-                class="px-2.5 py-1 rounded-lg bg-apandi-600 hover:bg-apandi-700 text-white font-extrabold text-xs">
-                👥 Asignar Alumnos
-              </button>
-            </div>
-          </div>
-        `
-          )
+            `;
+          })
           .join('');
       }
-
-      const assignSel = document.getElementById('assignBlockSelector');
-      if (assignSel) {
-        assignSel.innerHTML = this.bloques
-          .map(
-            (b) => `
-          <option value="${b.id_horario}">Bloque #${b.id_horario}: ${diasNombres[b.dia_semana]} (${b.hora_inicio.substring(0, 5)}-${b.hora_fin.substring(0, 5)}) - ${b.bloque_nombre}</option>
-        `
-          )
-          .join('');
-
-        if (this.bloques.length > 0) {
-          this.loadBlockStudentsAssignment(assignSel.value || this.bloques[0].id_horario);
-        }
-      }
-
-      this.updateAttendanceBlocksDropdown();
     } catch (err) {
-      console.warn('Error cargando bloques:', err.message);
+      console.warn('Error cargando Libro Digital:', err.message);
     }
   }
 
-  editBlock(idHorario) {
-    const b = this.bloques.find((x) => Number(x.id_horario) === Number(idHorario));
-    if (!b) return;
-    document.getElementById('bloqueId').value = b.id_horario;
-    document.getElementById('bloqueTaller').value = b.id_taller;
-    document.getElementById('bloqueDia').value = b.dia_semana;
-    document.getElementById('bloqueNombre').value = b.bloque_nombre;
-    document.getElementById('bloqueHoraInicio').value = b.hora_inicio.substring(0, 5);
-    document.getElementById('bloqueHoraFin').value = b.hora_fin.substring(0, 5);
-    document.getElementById('bloqueDuracion').value = b.duracion_minutos || 90;
-    this.showToast(`✏️ Bloque #${idHorario} cargado en el formulario para edición.`);
-  }
-
-  resetBlockForm() {
-    document.getElementById('bloqueId').value = '';
-    document.getElementById('bloqueNombre').value = '';
-    document.getElementById('bloqueHoraInicio').value = '08:30';
-    document.getElementById('bloqueHoraFin').value = '10:00';
-    document.getElementById('bloqueDuracion').value = '90';
-  }
-
-  async saveBlockConfig() {
+  async submitPidClass() {
     try {
-      const idHorario = document.getElementById('bloqueId')?.value;
-      const idTaller = Number(document.getElementById('bloqueTaller')?.value || 1);
-      const diaSemana = Number(document.getElementById('bloqueDia')?.value || 1);
-      const bloqueNombre = document.getElementById('bloqueNombre')?.value.trim();
-      const horaInicio = document.getElementById('bloqueHoraInicio')?.value;
-      const horaFin = document.getElementById('bloqueHoraFin')?.value;
-      const duracion = Number(document.getElementById('bloqueDuracion')?.value || 90);
-
-      const res = await this.api.request('pedagogico/bloques', {
-        method: 'POST',
-        body: {
-          id_horario: idHorario ? Number(idHorario) : 0,
-          id_taller: idTaller,
-          dia_semana: diaSemana,
-          bloque_nombre: bloqueNombre,
-          hora_inicio: horaInicio + ':00',
-          hora_fin: horaFin + ':00',
-          duracion_minutos: duracion
-        }
-      });
-
-      this.showToast(`✅ ${res.mensaje}`);
-      this.resetBlockForm();
-      await this.loadBlocksConfig();
-    } catch (err) {
-      this.showToast(err.message, 'error');
-    }
-  }
-
-  selectBlockForAssignment(idHorario) {
-    const sel = document.getElementById('assignBlockSelector');
-    if (sel) {
-      sel.value = idHorario;
-      this.loadBlockStudentsAssignment(idHorario);
-      sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }
-
-  loadBlockStudentsAssignment(idHorario) {
-    const b = this.bloques.find((x) => Number(x.id_horario) === Number(idHorario));
-    const grid = document.getElementById('blockStudentsAssignmentGrid');
-    const badge = document.getElementById('assignBlockInfoBadge');
-    if (!b || !grid) return;
-
-    const assignedIds = new Set((b.estudiantes_asignados || []).map((e) => Number(e.id_estudiante)));
-    badge.textContent = `Nómina para: ${b.bloque_nombre} (${assignedIds.size} de ${this.students.length} asignados)`;
-
-    grid.innerHTML = this.students
-      .map((s) => {
-        const isAssigned = assignedIds.has(Number(s.id_estudiante));
-        return `
-        <label class="p-3 rounded-xl border ${
-          isAssigned ? 'bg-blue-50/80 border-blue-300 text-blue-950 font-bold' : 'bg-white border-slate-200 text-slate-700'
-        } flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 transition">
-          <div class="flex items-center gap-2.5">
-            <input type="checkbox" name="assignStudent" value="${s.id_estudiante}" ${isAssigned ? 'checked' : ''}
-              class="w-4 h-4 rounded text-apandi-600 focus:ring-0 cursor-pointer" />
-            <div>
-              <div class="text-xs font-extrabold">${s.nombres} ${s.apellidos}</div>
-              <div class="text-[10px] text-slate-500">${s.rut} • ${s.taller_nombre}</div>
-            </div>
-          </div>
-          <span class="text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
-            s.grupo_funcionalidad === 'GRUPO_A' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-          }">
-            ${s.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A' : 'Grupo B'}
-          </span>
-        </label>
-      `;
-      })
-      .join('');
-  }
-
-  toggleAllBlockStudents(check) {
-    document.querySelectorAll('input[name="assignStudent"]').forEach((cb) => {
-      cb.checked = check;
-    });
-  }
-
-  async saveBlockStudentsAssignment() {
-    try {
-      const idHorario = Number(document.getElementById('assignBlockSelector')?.value);
-      if (!idHorario) return;
-
-      const checkedIds = Array.from(document.querySelectorAll('input[name="assignStudent"]:checked')).map((cb) =>
-        Number(cb.value)
-      );
-
-      const res = await this.api.request('pedagogico/bloques/asignar-estudiantes', {
-        method: 'POST',
-        body: {
-          id_horario: idHorario,
-          estudiantes_ids: checkedIds
-        }
-      });
-
-      this.showToast(`✅ ${res.mensaje}`);
-      await this.loadBlocksConfig();
-    } catch (err) {
-      this.showToast(err.message, 'error');
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // 5.2 Sub-vista 2: Planificación Semanal PID + Aprobación UTP
-  // ---------------------------------------------------------------------------
-
-  async loadPidSection() {
-    try {
-      const data = await this.api.request('pedagogico/libro');
-      this.pidClasses = data.clasesPid || [];
-      this.filterPidClasses();
-    } catch (err) {
-      console.warn('Error cargando planificaciones PID:', err.message);
-    }
-  }
-
-  filterPidClasses() {
-    const sem = document.getElementById('pidFilterSemestre')?.value;
-    const semana = document.getElementById('pidFilterSemana')?.value;
-    const taller = document.getElementById('pidFilterTaller')?.value;
-
-    let filtered = this.pidClasses;
-    if (sem) {
-      filtered = filtered.filter((c) => Number(c.semestre) === Number(sem));
-    }
-    if (semana) {
-      filtered = filtered.filter((c) => Number(c.numero_semana) === Number(semana));
-    }
-    if (taller) {
-      filtered = filtered.filter((c) => Number(c.id_taller) === Number(taller));
-    }
-
-    const countBadge = document.getElementById('pidCountBadge');
-    if (countBadge) {
-      countBadge.textContent = `${filtered.length} planificaciones`;
-    }
-
-    this.renderPidClasses(filtered);
-  }
-
-  renderPidClasses(list) {
-    const box = document.getElementById('pidClassesList');
-    if (!box) return;
-
-    if (list.length === 0) {
-      box.innerHTML = `
-        <div class="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-          No hay planificaciones registradas para los filtros seleccionados. Diseña una clase desde el panel izquierdo.
-        </div>
-      `;
-      return;
-    }
-
-    const isUtpOrAdmin = ['DIRECTOR_UTP', 'ADMIN'].includes(this.api.user?.rol_codigo);
-
-    box.innerHTML = list
-      .map((c) => {
-        const estado = c.estado_aprobacion || 'BORRADOR';
-        let badgeColor = 'bg-amber-100 text-amber-900 border-amber-300';
-        let badgeLabel = '📝 Borrador';
-
-        if (estado === 'ENVIADO_REVISION') {
-          badgeColor = 'bg-blue-100 text-blue-900 border-blue-300';
-          badgeLabel = '⏳ En Revisión UTP';
-        } else if (estado === 'APROBADO') {
-          badgeColor = 'bg-emerald-100 text-emerald-900 border-emerald-300';
-          badgeLabel = '🟢 Aprobado por UTP';
-        } else if (estado === 'OBSERVADO') {
-          badgeColor = 'bg-orange-100 text-orange-900 border-orange-300';
-          badgeLabel = '⚠️ Observado por UTP';
-        }
-
-        return `
-        <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3.5 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-800">
-                  ${c.semestre}° Semestre • Semana ${c.numero_semana || 1}
-                </span>
-                <span class="text-[10px] font-bold uppercase text-apandi-700">${c.taller_nombre}</span>
-                <span class="text-[10px] text-slate-400 font-mono">${c.fecha_clase}</span>
-              </div>
-              <h4 class="font-extrabold text-slate-900 text-sm mt-1">${c.unidad_tematica}</h4>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${badgeColor}">
-                ${badgeLabel}
-              </span>
-              <span class="bg-emerald-50 text-emerald-800 font-mono text-[10px] font-bold px-2 py-1 rounded-lg border border-emerald-200">
-                SHA-256: ${(c.hash_firma_electronica || '').substring(0, 12)}...
-              </span>
-            </div>
-          </div>
-
-          <p class="text-slate-700 font-semibold"><strong class="text-slate-900">OA:</strong> ${c.objetivo_aprendizaje}</p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950">
-              <strong class="block mb-1 text-[11px]">🟢 Estrategia Diversificada GRUPO A (Mayor Funcionalidad):</strong>
-              <p>${c.actividad_grupo_a}</p>
-            </div>
-            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-950">
-              <strong class="block mb-1 text-[11px]">🟡 Estrategia Diversificada GRUPO B (Mayor Apoyo y Mediación):</strong>
-              <p>${c.actividad_grupo_b}</p>
-            </div>
-          </div>
-
-          <div class="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-            <span><strong>Recursos DUA:</strong> ${c.recursos_dua || 'ARASAAC / Material Concreto'}</span>
-            <span><strong>Docente:</strong> ${c.docente_nombre}</span>
-          </div>
-
-          ${
-            c.observaciones_utp
-              ? `
-            <div class="p-3 rounded-xl ${
-              estado === 'APROBADO' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-orange-50 border-orange-200 text-orange-950'
-            } border text-[11px]">
-              <strong>Observaciones Técnico-Pedagógicas UTP:</strong>
-              <p class="mt-0.5">${c.observaciones_utp}</p>
-              ${c.aprobador_nombre ? `<span class="text-[10px] text-slate-500 block mt-1">Visado por: ${c.aprobador_nombre}</span>` : ''}
-            </div>
-          `
-              : ''
-          }
-
-          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-            <button type="button" onclick="window.app.loadPidToForm(${c.id_clase})"
-              class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs">
-              ✏️ Cargar para Editar
-            </button>
-
-            ${
-              isUtpOrAdmin
-                ? `
-              <button type="button" onclick="window.app.reviewPidClass(${c.id_clase}, 'APROBAR')"
-                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm">
-                ✓ Aprobar Planificación UTP
-              </button>
-              <button type="button" onclick="window.app.reviewPidClass(${c.id_clase}, 'OBSERVAR')"
-                class="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-sm">
-                ⚠️ Observar Planificación
-              </button>
-            `
-                : ''
-            }
-          </div>
-        </div>
-      `;
-      })
-      .join('');
-  }
-
-  loadPidToForm(idClase) {
-    const c = this.pidClasses.find((x) => Number(x.id_clase) === Number(idClase));
-    if (!c) return;
-
-    document.getElementById('pidIdClase').value = c.id_clase;
-    document.getElementById('pidTaller').value = c.id_taller;
-    if (c.numero_semana) document.getElementById('pidSemana').value = c.numero_semana;
-    document.getElementById('pidFecha').value = c.fecha_clase;
-    document.getElementById('pidUnidad').value = c.unidad_tematica;
-    document.getElementById('pidObjetivo').value = c.objetivo_aprendizaje;
-    document.getElementById('pidGrupoA').value = c.actividad_grupo_a;
-    document.getElementById('pidGrupoB').value = c.actividad_grupo_b;
-    document.getElementById('pidRecursos').value = c.recursos_dua || '';
-
-    this.showToast(`✏️ Planificación cargada en el formulario para edición.`);
-    document.getElementById('pidForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  async submitPidClass(enviarRevision = false) {
-    try {
-      const pin = document.getElementById('pidPin')?.value.trim();
-      if (!pin || pin.length < 4) {
-        this.showToast('Debe ingresar su PIN de 6 dígitos para firmar criptográficamente.', 'error');
-        return;
-      }
-
-      const idClase = document.getElementById('pidIdClase')?.value;
+      const pin = document.getElementById('pidPin').value;
       const res = await this.api.request('pedagogico/pid', {
         method: 'POST',
         body: {
-          id_clase: idClase ? Number(idClase) : 0,
           id_taller: Number(document.getElementById('pidTaller').value),
-          semestre: Number(document.getElementById('pidFilterSemestre')?.value || 2),
-          numero_semana: Number(document.getElementById('pidSemana')?.value || 1),
-          fecha_clase: document.getElementById('pidFecha').value || new Date().toISOString().split('T')[0],
           unidad_tematica: document.getElementById('pidUnidad').value,
           objetivo_aprendizaje: document.getElementById('pidObjetivo').value,
           actividad_grupo_a: document.getElementById('pidGrupoA').value,
           actividad_grupo_b: document.getElementById('pidGrupoB').value,
           recursos_dua: document.getElementById('pidRecursos').value,
-          enviar_revision: enviarRevision,
           pin_firma: pin
         }
       });
@@ -3173,8 +3506,238 @@ class SgiApandiApplication {
     }
   }
 
-  // Métodos retrocompatibles
-  async saveStudentAttendance(id_estudiante, id_taller, estado) {
+  renderAttendanceChecklist() {
+    const attBox = document.getElementById('attendanceStudentList');
+    if (!attBox) return;
+
+    const filterWorkshop = document.getElementById('attendanceWorkshopFilter')?.value || '';
+    const list = filterWorkshop
+      ? this.students.filter((s) => String(s.id_taller || 1) === String(filterWorkshop))
+      : this.students;
+
+    if (list.length === 0) {
+      attBox.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No hay estudiantes registrados en este taller.</div>`;
+      this.updateAttendanceSummaryBadges();
+      return;
+    }
+
+    attBox.innerHTML = list
+      .map((s) => {
+        const reg = (this.currentAttendanceRecords || []).find(
+          (a) => Number(a.id_estudiante) === Number(s.id_estudiante)
+        );
+        const estado = reg ? reg.estado : 'PRESENTE';
+        const isPresent = estado !== 'AUSENTE';
+        const isLate = estado === 'ATRASO';
+        const obs = reg?.observacion || '';
+
+        const badgeColor =
+          estado === 'PRESENTE'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : estado === 'AUSENTE'
+              ? 'bg-red-100 text-red-800 border-red-300'
+              : 'bg-amber-100 text-amber-800 border-amber-300';
+
+        const statusLabel =
+          estado === 'PRESENTE'
+            ? 'PRESENTE'
+            : estado === 'AUSENTE'
+              ? 'AUSENTE (Alerta UTP)'
+              : 'PRESENTE (Con Atraso)';
+
+        return `
+          <div class="att-student-row p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition hover:bg-slate-50/80"
+            data-student-id="${s.id_estudiante}" data-taller-id="${s.id_taller || 1}">
+            <label class="flex items-center gap-3.5 cursor-pointer select-none flex-1">
+              <input
+                type="checkbox"
+                id="attCheck_${s.id_estudiante}"
+                class="att-student-checkbox h-5 w-5 rounded-md border-slate-300 text-[#087c78] focus:ring-teal-600 cursor-pointer"
+                ${isPresent ? 'checked' : ''}
+                onchange="window.app.onAttendanceCheckboxChange(${s.id_estudiante}, ${s.id_taller || 1})"
+              />
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span id="attBadge_${s.id_estudiante}" class="px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${badgeColor}">
+                  ${statusLabel}
+                </span>
+                <div>
+                  <div class="font-extrabold text-slate-900 text-sm">${s.fullName} <span class="font-mono text-xs font-normal text-slate-500">(${s.rut})</span></div>
+                  <div class="text-[11px] text-slate-500">
+                    ${s.workshop} | <strong>${
+                      s.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Más Funcional)' : 'Grupo B (Mayor Apoyo)'
+                    }</strong>
+                  </div>
+                </div>
+              </div>
+            </label>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs pl-8 lg:pl-0">
+              <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="attLate_${s.id_estudiante}"
+                  class="att-late-checkbox h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500 cursor-pointer"
+                  ${isLate ? 'checked' : ''}
+                  onchange="window.app.onAttendanceCheckboxChange(${s.id_estudiante}, ${s.id_taller || 1}, true)"
+                />
+                <span class="font-semibold text-slate-700">Llegada con atraso</span>
+              </label>
+
+              <input
+                type="text"
+                id="attObs_${s.id_estudiante}"
+                value="${obs.replace(/"/g, '&quot;')}"
+                placeholder="Observación opcional..."
+                class="w-48 sm:w-56 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-teal-600"
+              />
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    this.updateAttendanceSummaryBadges();
+  }
+
+  updateAttendanceSummaryBadges() {
+    const checkboxes = Array.from(document.querySelectorAll('.att-student-checkbox'));
+    const presentCount = checkboxes.filter((cb) => cb.checked).length;
+    const absentCount = checkboxes.length - presentCount;
+
+    const presBadge = document.getElementById('attPresentCountBadge');
+    const absBadge = document.getElementById('attAbsentCountBadge');
+    if (presBadge) presBadge.textContent = `${presentCount} Presente${presentCount === 1 ? '' : 's'}`;
+    if (absBadge) absBadge.textContent = `${absentCount} Ausente${absentCount === 1 ? '' : 's'}`;
+  }
+
+  async onAttendanceCheckboxChange(id_estudiante, id_taller, fromLateToggle = false) {
+    const checkEl = document.getElementById(`attCheck_${id_estudiante}`);
+    const lateEl = document.getElementById(`attLate_${id_estudiante}`);
+    const badgeEl = document.getElementById(`attBadge_${id_estudiante}`);
+    const obsEl = document.getElementById(`attObs_${id_estudiante}`);
+
+    if (!checkEl) return;
+
+    if (fromLateToggle && lateEl?.checked) {
+      checkEl.checked = true;
+    }
+    if (!checkEl.checked && lateEl) {
+      lateEl.checked = false;
+    }
+
+    const estado = !checkEl.checked ? 'AUSENTE' : lateEl?.checked ? 'ATRASO' : 'PRESENTE';
+
+    if (badgeEl) {
+      badgeEl.className = `px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${
+        estado === 'PRESENTE'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : estado === 'AUSENTE'
+            ? 'bg-red-100 text-red-800 border-red-300'
+            : 'bg-amber-100 text-amber-800 border-amber-300'
+      }`;
+      badgeEl.textContent =
+        estado === 'PRESENTE'
+          ? 'PRESENTE'
+          : estado === 'AUSENTE'
+            ? 'AUSENTE (Alerta UTP)'
+            : 'PRESENTE (Con Atraso)';
+    }
+
+    const existingIdx = (this.currentAttendanceRecords || []).findIndex(
+      (a) => Number(a.id_estudiante) === Number(id_estudiante)
+    );
+    const updatedRec = {
+      id_estudiante,
+      id_taller,
+      estado,
+      observacion: obsEl?.value?.trim() || `Registrado digitalmente por ${this.api.user?.nombre_completo}`
+    };
+    if (!this.currentAttendanceRecords) this.currentAttendanceRecords = [];
+    if (existingIdx >= 0) this.currentAttendanceRecords[existingIdx] = updatedRec;
+    else this.currentAttendanceRecords.push(updatedRec);
+
+    this.updateAttendanceSummaryBadges();
+    await this.saveStudentAttendance(id_estudiante, id_taller, estado, obsEl?.value?.trim() || '', false);
+  }
+
+  toggleAllAttendanceCheckboxes(markPresent) {
+    document.querySelectorAll('.att-student-row').forEach((row) => {
+      const idEst = Number(row.dataset.studentId);
+      const idTaller = Number(row.dataset.tallerId || 1);
+      const checkEl = document.getElementById(`attCheck_${idEst}`);
+      const lateEl = document.getElementById(`attLate_${idEst}`);
+      const badgeEl = document.getElementById(`attBadge_${idEst}`);
+
+      if (checkEl) checkEl.checked = Boolean(markPresent);
+      if (!markPresent && lateEl) lateEl.checked = false;
+
+      const estado = !markPresent ? 'AUSENTE' : lateEl?.checked ? 'ATRASO' : 'PRESENTE';
+      if (badgeEl) {
+        badgeEl.className = `px-2.5 py-1 rounded-full font-extrabold text-[11px] border ${
+          estado === 'PRESENTE'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : estado === 'AUSENTE'
+              ? 'bg-red-100 text-red-800 border-red-300'
+              : 'bg-amber-100 text-amber-800 border-amber-300'
+        }`;
+        badgeEl.textContent =
+          estado === 'PRESENTE'
+            ? 'PRESENTE'
+            : estado === 'AUSENTE'
+              ? 'AUSENTE (Alerta UTP)'
+              : 'PRESENTE (Con Atraso)';
+      }
+
+      const existingIdx = (this.currentAttendanceRecords || []).findIndex(
+        (a) => Number(a.id_estudiante) === idEst
+      );
+      const rec = { id_estudiante: idEst, id_taller: idTaller, estado };
+      if (!this.currentAttendanceRecords) this.currentAttendanceRecords = [];
+      if (existingIdx >= 0) this.currentAttendanceRecords[existingIdx] = Object.assign(this.currentAttendanceRecords[existingIdx], rec);
+      else this.currentAttendanceRecords.push(rec);
+    });
+
+    this.updateAttendanceSummaryBadges();
+  }
+
+  async saveBulkAttendance() {
+    try {
+      const registros = [];
+      document.querySelectorAll('.att-student-row').forEach((row) => {
+        const id_estudiante = Number(row.dataset.studentId);
+        const id_taller = Number(row.dataset.tallerId || 1);
+        const checkEl = document.getElementById(`attCheck_${id_estudiante}`);
+        const lateEl = document.getElementById(`attLate_${id_estudiante}`);
+        const obsEl = document.getElementById(`attObs_${id_estudiante}`);
+        const estado = !checkEl?.checked ? 'AUSENTE' : lateEl?.checked ? 'ATRASO' : 'PRESENTE';
+        registros.push({
+          id_estudiante,
+          id_taller,
+          estado,
+          observacion: obsEl?.value?.trim() || `Registrado digitalmente por ${this.api.user?.nombre_completo}`
+        });
+      });
+
+      const res = await this.api.request('pedagogico/asistencia', {
+        method: 'POST',
+        body: { registros }
+      });
+
+      const ausentes = registros.filter((r) => r.estado === 'AUSENTE').length;
+      this.showToast(
+        res.mensaje || `Nómina guardada (${registros.length - ausentes} presentes, ${ausentes} ausentes).`,
+        ausentes > 0 ? 'warning' : 'success'
+      );
+      await this.loadPedagogicalBook();
+      if (this.canAccessTab('tab-dashboard')) {
+        await this.loadDashboardRRHH();
+      }
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  }
+
+  async saveStudentAttendance(id_estudiante, id_taller, estado, customObs = '', reloadAfter = true) {
     try {
       const res = await this.api.request('pedagogico/asistencia', {
         method: 'POST',
@@ -3182,7 +3745,7 @@ class SgiApandiApplication {
           id_estudiante,
           id_taller,
           estado,
-          observacion: `Registrado digitalmente por ${this.api.user?.nombre_completo}`
+          observacion: customObs || `Registrado digitalmente por ${this.api.user?.nombre_completo}`
         }
       });
       this.showToast(
@@ -3191,7 +3754,9 @@ class SgiApandiApplication {
           : res.mensaje,
         estado === 'AUSENTE' ? 'warning' : 'success'
       );
-      await this.loadPedagogicalBook();
+      if (reloadAfter) {
+        await this.loadPedagogicalBook();
+      }
       if (this.canAccessTab('tab-dashboard')) {
         await this.loadDashboardRRHH();
       }
@@ -3205,12 +3770,12 @@ class SgiApandiApplication {
       const res = await this.api.request('pedagogico/evaluaciones', {
         method: 'POST',
         body: {
-          id_estudiante: Number(document.getElementById('evalEstudiante')?.value || 1),
+          id_estudiante: Number(document.getElementById('evalEstudiante').value),
           id_taller: 1,
-          dimension: document.getElementById('evalDimension')?.value || 'TECNICA_VOCACIONAL',
-          nivel_logro: document.getElementById('evalLogro')?.value || 'LOGRADO',
-          indicador_competencia: document.getElementById('evalIndicador')?.value || 'Competencia Técnica',
-          comentario_pedagogico: document.getElementById('evalComentario')?.value || ''
+          dimension: document.getElementById('evalDimension').value,
+          nivel_logro: document.getElementById('evalLogro').value,
+          indicador_competencia: document.getElementById('evalIndicador').value,
+          comentario_pedagogico: document.getElementById('evalComentario').value
         }
       });
       this.showToast(res.mensaje);
@@ -3274,19 +3839,17 @@ class SgiApandiApplication {
       const medBox = document.getElementById('clinMedicamentosBox');
       if (medBox) {
         medBox.innerHTML = `
-          <div><strong>Esquema Farmacológico:</strong> ${
-            (med.medicamentos || [])
-              .map(
-                (m) =>
-                  `<span class="inline-block bg-teal-50 text-teal-900 border border-teal-200 px-2 py-0.5 rounded mr-1">${m.nombre} (${m.dosis} | ${m.horario})</span>`
-              )
-              .join('') || 'Sin medicación activa'
+          <div><strong>Esquema Farmacológico:</strong> ${(med.medicamentos || [])
+            .map(
+              (m) =>
+                `<span class="inline-block bg-teal-50 text-teal-900 border border-teal-200 px-2 py-0.5 rounded mr-1">${m.nombre} (${m.dosis} | ${m.horario})</span>`
+            )
+            .join('') || 'Sin medicación activa'
           }</div>
           <div><strong>Alergias Críticas:</strong> ${(med.alergias || []).join(', ') || 'Ninguna reportada'}</div>
           <div><strong>Perfil Sensorial:</strong> ${med.perfil_sensorial || 'Adecuado al entorno de taller'}</div>
-          <div><strong>Red de Salud / Derivación:</strong> ${data.ficha?.sistema_salud || 'FONASA'} - ${
-          data.ficha?.centro_salud_derivacion || 'CRS Maipú / COSAM'
-        }</div>
+          <div><strong>Red de Salud / Derivación:</strong> ${data.ficha?.sistema_salud || 'FONASA'} - ${data.ficha?.centro_salud_derivacion || 'CRS Maipú / COSAM'
+          }</div>
         `;
       }
 
@@ -3417,10 +3980,310 @@ class SgiApandiApplication {
   }
 
   // ===========================================================================
-  // 9. MODULO 7: CONVIVENCIA PAEC Y BOTON SOS EN AULA
+  // 9. MODULO 7: CONVIVENCIA PAEC Y BOTON SOS EN AULA + CONFIGURACION DE SALAS
   // ===========================================================================
 
+  async loadSpacesAndSosConfig() {
+    try {
+      const data = await this.api.request('espacios');
+      this.configuredSpaces = data.espacios || [];
+      this.configuredSosReasons = data.gatillantes_sos || [];
+    } catch {
+      this.configuredSpaces = (this.workshops || []).map((t) => ({
+        id: `taller-${t.id_taller}`,
+        sala: t.sala_ubicacion,
+        detalle: t.nombre,
+        label: `${t.sala_ubicacion} (${t.nombre})`,
+        es_taller: true
+      }));
+      this.configuredSosReasons = [
+        'Sobrecarga sensorial auditiva por ruido de maquinaria o ambiente. Requiere traslado asistido a Sala Sensorial.',
+        'Frustración o bloqueo ante dificultad en actividad práctica de taller. Requiere mediación paso a paso.',
+        'Cambio imprevisto de rutina o transición de bloque sin anticipación visual.',
+        'Desregulación emocional en interacción grupal o conflicto con pares.',
+        'Malestar físico, fatiga o alteración de sueño reportada al ingreso.'
+      ];
+    }
+    this.populateSosDropdowns();
+    this.renderSpacesConfigPanel();
+  }
+
+  populateSosDropdowns() {
+    const ubiSelect = document.getElementById('sosUbicacionSelect');
+    if (ubiSelect) {
+      const spaces =
+        this.configuredSpaces && this.configuredSpaces.length > 0
+          ? this.configuredSpaces
+          : [
+              { label: 'Pabellón Técnico - Sala T1 (Taller Laboral de Corte y Confección Textil)' },
+              { label: 'Cocina Pedagógica Industrial - Sala G1 (Taller Laboral de Gastronomía, Panadería y Repostería)' },
+              { label: 'Invernadero Institucional - Sector Norte (Taller Laboral de Horticultura, Vivero y Paisajismo)' },
+              { label: 'Sala de Regulación Sensorial PIE (Pabellón Central)' }
+            ];
+      ubiSelect.innerHTML =
+        spaces
+          .map(
+            (sp) =>
+              `<option value="${String(sp.label).replace(/"/g, '&quot;')}">${sp.label}</option>`
+          )
+          .join('') + `<option value="__OTRO__">Otro (especificar ubicación)...</option>`;
+    }
+
+    const descSelect = document.getElementById('sosDescripcionSelect');
+    if (descSelect) {
+      const reasons =
+        this.configuredSosReasons && this.configuredSosReasons.length > 0
+          ? this.configuredSosReasons
+          : [
+              'Sobrecarga sensorial auditiva por ruido de maquinaria o ambiente. Requiere traslado asistido a Sala Sensorial.',
+              'Frustración o bloqueo ante dificultad en actividad práctica de taller. Requiere mediación paso a paso.',
+              'Cambio imprevisto de rutina o transición de bloque sin anticipación visual.',
+              'Desregulación emocional en interacción grupal o conflicto con pares.',
+              'Malestar físico, fatiga o alteración de sueño reportada al ingreso.'
+            ];
+      descSelect.innerHTML =
+        reasons
+          .map(
+            (r) => `<option value="${String(r).replace(/"/g, '&quot;')}">${r}</option>`
+          )
+          .join('') + `<option value="__OTRO__">Otro (agregar descripción personalizada)...</option>`;
+    }
+  }
+
+  filterSosStudentSelect(query) {
+    const sel = document.getElementById('sosStudentSelect');
+    const otroInput = document.getElementById('sosStudentOtro');
+    if (!sel) return;
+
+    const q = String(query || '').trim().toLowerCase();
+    const qCleanRut = window.ApandiCrypto.normalizeRut(query || '').toLowerCase();
+
+    const filtered = !q
+      ? this.students
+      : this.students.filter(
+          (s) =>
+            s.fullName.toLowerCase().includes(q) ||
+            (s.rut || '').toLowerCase().includes(q) ||
+            (qCleanRut && window.ApandiCrypto.normalizeRut(s.rut || '').toLowerCase().includes(qCleanRut)) ||
+            (s.course || '').toLowerCase().includes(q) ||
+            (s.workshop || '').toLowerCase().includes(q)
+        );
+
+    sel.innerHTML =
+      filtered
+        .map(
+          (s) =>
+            `<option value="${s.id_estudiante}">${s.fullName} - RUT ${s.rut} (${
+              s.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A' : 'Grupo B'
+            })</option>`
+        )
+        .join('') + `<option value="__OTRO__">Otro (escribir estudiante manualmente)...</option>`;
+
+    if (filtered.length > 0) {
+      sel.value = String(filtered[0].id_estudiante);
+      otroInput?.classList.add('hidden');
+    } else {
+      sel.value = '__OTRO__';
+      if (otroInput) {
+        otroInput.classList.remove('hidden');
+        otroInput.value = String(query || '').trim();
+      }
+    }
+  }
+
+  onSosStudentChange(val) {
+    const otroInput = document.getElementById('sosStudentOtro');
+    if (!otroInput) return;
+    const isOtro = val === '__OTRO__';
+    otroInput.classList.toggle('hidden', !isOtro);
+    if (isOtro) {
+      const filterVal = document.getElementById('sosStudentFilterInput')?.value?.trim() || '';
+      if (filterVal && !otroInput.value) {
+        otroInput.value = filterVal;
+      }
+      otroInput.focus();
+    }
+  }
+
+  onSosUbicacionChange(val) {
+    const otroInput = document.getElementById('sosUbicacionOtro');
+    if (!otroInput) return;
+    const isOtro = val === '__OTRO__';
+    otroInput.classList.toggle('hidden', !isOtro);
+    if (isOtro) {
+      otroInput.focus();
+    }
+  }
+
+  onSosDescripcionChange(val) {
+    const otroArea = document.getElementById('sosDescripcionOtro');
+    if (!otroArea) return;
+    const isOtro = val === '__OTRO__';
+    otroArea.classList.toggle('hidden', !isOtro);
+    if (isOtro) {
+      otroArea.focus();
+    }
+  }
+
+  openSpacesConfiguration() {
+    this.switchTab('tab-configuracion');
+    setTimeout(() => {
+      document.getElementById('spacesAndSosConfigSection')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  }
+
+  renderSpacesConfigPanel() {
+    const canConfig = ['ADMIN', 'SOSTENEDOR', 'DIRECTOR_UTP'].includes(
+      String(this.api.user?.rol_codigo || '').toUpperCase()
+    );
+    const spacesBox = document.getElementById('configuredSpacesList');
+    if (spacesBox) {
+      const list = this.configuredSpaces || [];
+      if (list.length === 0) {
+        spacesBox.innerHTML = `<div class="p-4 text-center text-slate-500">No hay salas registradas.</div>`;
+      } else {
+        spacesBox.innerHTML = list
+          .map(
+            (sp) => `
+            <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-900">${sp.sala}</div>
+                <div class="text-[11px] text-slate-500">${sp.detalle || 'Espacio institucional'} ${
+                  sp.es_taller
+                    ? '<span class="ml-1 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-800 border border-teal-200">Taller Laboral</span>'
+                    : ''
+                }</div>
+              </div>
+              ${
+                canConfig
+                  ? `<button type="button" onclick="window.app.deleteConfiguredSpace('${sp.id}')"
+                      class="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 transition">
+                      Eliminar
+                    </button>`
+                  : ''
+              }
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+
+    const reasonsBox = document.getElementById('configuredSosReasonsList');
+    if (reasonsBox) {
+      const reasons = this.configuredSosReasons || [];
+      if (reasons.length === 0) {
+        reasonsBox.innerHTML = `<div class="p-4 text-center text-slate-500">Sin opciones predefinidas.</div>`;
+      } else {
+        reasonsBox.innerHTML = reasons
+          .map(
+            (r, idx) => `
+            <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+              <span class="text-slate-800 font-medium">${r}</span>
+              ${
+                canConfig
+                  ? `<button type="button" onclick="window.app.deleteConfiguredSosReason(${idx})"
+                      class="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 transition">
+                      Eliminar
+                    </button>`
+                  : ''
+              }
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+  }
+
+  async submitAddSpace() {
+    try {
+      const sala = document.getElementById('newSpaceSala')?.value?.trim() || '';
+      const detalle = document.getElementById('newSpaceDetalle')?.value?.trim() || '';
+      const es_taller = Boolean(document.getElementById('newSpaceIsWorkshop')?.checked);
+      if (!sala) {
+        this.showToast('Ingrese el nombre de la sala o espacio.', 'warning');
+        return;
+      }
+      const res = await this.api.request('espacios', {
+        method: 'POST',
+        body: { action: 'add_space', sala, detalle, es_taller }
+      });
+      this.configuredSpaces = res.espacios || this.configuredSpaces;
+      this.configuredSosReasons = res.gatillantes_sos || this.configuredSosReasons;
+      if (document.getElementById('newSpaceSala')) document.getElementById('newSpaceSala').value = '';
+      if (document.getElementById('newSpaceDetalle')) document.getElementById('newSpaceDetalle').value = '';
+      if (document.getElementById('newSpaceIsWorkshop')) document.getElementById('newSpaceIsWorkshop').checked = false;
+      this.populateSosDropdowns();
+      this.renderSpacesConfigPanel();
+      if (es_taller) {
+        await this.loadStudentsAndWorkshops();
+        if (this.canAccessTab('tab-sostenedor')) await this.loadSostenedorDashboard();
+      }
+      this.showToast(res.mensaje || 'Sala / espacio registrado correctamente.');
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  }
+
+  async deleteConfiguredSpace(id) {
+    try {
+      const res = await this.api.request('espacios', {
+        method: 'POST',
+        body: { action: 'delete_space', id }
+      });
+      this.configuredSpaces = res.espacios || [];
+      this.populateSosDropdowns();
+      this.renderSpacesConfigPanel();
+      await this.loadStudentsAndWorkshops();
+      this.showToast('Espacio eliminado del catálogo.');
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  }
+
+  async submitAddSosReason() {
+    try {
+      const texto = document.getElementById('newSosReasonText')?.value?.trim() || '';
+      if (!texto) return;
+      const res = await this.api.request('espacios', {
+        method: 'POST',
+        body: { action: 'add_reason', texto }
+      });
+      this.configuredSosReasons = res.gatillantes_sos || this.configuredSosReasons;
+      if (document.getElementById('newSosReasonText')) document.getElementById('newSosReasonText').value = '';
+      this.populateSosDropdowns();
+      this.renderSpacesConfigPanel();
+      this.showToast('Opción agregada al desplegable SOS.');
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  }
+
+  async deleteConfiguredSosReason(index) {
+    try {
+      const res = await this.api.request('espacios', {
+        method: 'POST',
+        body: { action: 'delete_reason', index }
+      });
+      this.configuredSosReasons = res.gatillantes_sos || [];
+      this.populateSosDropdowns();
+      this.renderSpacesConfigPanel();
+      this.showToast('Opción eliminada del desplegable SOS.');
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  }
+
   openSosModal() {
+    this.populateSosDropdowns();
+    const filterEl = document.getElementById('sosStudentFilterInput');
+    if (filterEl) filterEl.value = '';
+    this.filterSosStudentSelect('');
+    if (document.getElementById('sosStudentOtro')) document.getElementById('sosStudentOtro').value = '';
+    document.getElementById('sosStudentOtro')?.classList.add('hidden');
+    document.getElementById('sosUbicacionOtro')?.classList.add('hidden');
+    document.getElementById('sosDescripcionOtro')?.classList.add('hidden');
     document.getElementById('sosModal')?.classList.remove('hidden');
   }
 
@@ -3443,12 +4306,46 @@ class SgiApandiApplication {
 
   async submitSosAlert() {
     try {
+      const stuSel = document.getElementById('sosStudentSelect')?.value || '';
+      const stuOtro = document.getElementById('sosStudentOtro')?.value?.trim() || '';
+      const isOtroStu = stuSel === '__OTRO__';
+
+      if (isOtroStu && !stuOtro) {
+        this.showToast('Por favor escriba el nombre del estudiante.', 'warning');
+        document.getElementById('sosStudentOtro')?.focus();
+        return;
+      }
+
+      const id_estudiante = isOtroStu ? Number(this.students[0]?.id_estudiante || 1) : Number(stuSel || 1);
+      const estudiante_manual = isOtroStu ? stuOtro : '';
+
+      const ubiSel = document.getElementById('sosUbicacionSelect')?.value || '';
+      const ubiOtro = document.getElementById('sosUbicacionOtro')?.value?.trim() || '';
+      const ubicacion = ubiSel === '__OTRO__' ? ubiOtro : ubiSel;
+
+      if (!ubicacion) {
+        this.showToast('Por favor especifique la sala o ubicación del incidente.', 'warning');
+        document.getElementById('sosUbicacionOtro')?.focus();
+        return;
+      }
+
+      const descSel = document.getElementById('sosDescripcionSelect')?.value || '';
+      const descOtro = document.getElementById('sosDescripcionOtro')?.value?.trim() || '';
+      const descripcion_breve = descSel === '__OTRO__' ? descOtro : descSel;
+
+      if (!descripcion_breve) {
+        this.showToast('Por favor ingrese la descripción del gatillante observado.', 'warning');
+        document.getElementById('sosDescripcionOtro')?.focus();
+        return;
+      }
+
       const res = await this.api.request('paec/sos', {
         method: 'POST',
         body: {
-          id_estudiante: Number(document.getElementById('sosStudentSelect').value),
-          ubicacion: document.getElementById('sosUbicacion').value,
-          descripcion_breve: document.getElementById('sosDescripcion').value
+          id_estudiante,
+          estudiante_manual,
+          ubicacion,
+          descripcion_breve
         }
       });
 
@@ -3607,11 +4504,10 @@ class SgiApandiApplication {
             <div class="font-extrabold text-teal-900 uppercase text-[11px]">1. Identificación del Estudiante y Taller</div>
             <div><strong>Estudiante:</strong> ${est.nombres} ${est.apellidos} (RUT: ${est.rut})</div>
             <div><strong>Taller Laboral:</strong> ${est.taller_nombre || 'Taller de Corte y Confección Textil'}</div>
-            <div><strong>Modalidad de Apoyo Curricular:</strong> ${
-              est.grupo_funcionalidad === 'GRUPO_A'
-                ? 'Grupo A (Mayor Funcionalidad / Autonomía)'
-                : 'Grupo B (Mayor Apoyo y Mediación)'
-            }</div>
+            <div><strong>Modalidad de Apoyo Curricular:</strong> ${est.grupo_funcionalidad === 'GRUPO_A'
+          ? 'Grupo A (Mayor Funcionalidad / Autonomía)'
+          : 'Grupo B (Mayor Apoyo y Mediación)'
+        }</div>
             <div><strong>Apoderado Titular:</strong> ${est.apoderado_nombre || 'Patricia Gómez Díaz'}</div>
           </div>
 
@@ -3634,10 +4530,9 @@ class SgiApandiApplication {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
-                ${
-                  (data.evaluaciones || [])
-                    .map(
-                      (ev) => `
+                ${(data.evaluaciones || [])
+          .map(
+            (ev) => `
                     <tr>
                       <td class="p-2.5 font-semibold text-slate-600">${ev.dimension.replace(/_/g, ' ')}</td>
                       <td class="p-2.5 font-bold text-slate-900">
@@ -3647,10 +4542,10 @@ class SgiApandiApplication {
                       <td class="p-2.5 font-extrabold text-emerald-700">${ev.nivel_logro.replace(/_/g, ' ')}</td>
                     </tr>
                   `
-                    )
-                    .join('') ||
-                  '<tr><td colspan="3" class="p-3 text-slate-500">Evaluaciones en proceso de cierre semestral.</td></tr>'
-                }
+          )
+          .join('') ||
+        '<tr><td colspan="3" class="p-3 text-slate-500">Evaluaciones en proceso de cierre semestral.</td></tr>'
+        }
               </tbody>
             </table>
           </div>
@@ -3722,8 +4617,7 @@ class SgiApandiApplication {
     doc.text(`Taller Asignado: ${est.taller_nombre || 'Taller de Corte y Confección Textil'}`, 15, y);
     y += 5.5;
     doc.text(
-      `Nivel de Funcionalidad: ${
-        est.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Mayor Funcionalidad)' : 'Grupo B (Mayor Apoyo)'
+      `Nivel de Funcionalidad: ${est.grupo_funcionalidad === 'GRUPO_A' ? 'Grupo A (Mayor Funcionalidad)' : 'Grupo B (Mayor Apoyo)'
       }   |   Asistencia: ${pct}%`,
       15,
       y
@@ -3779,8 +4673,7 @@ class SgiApandiApplication {
     y += paiText.length * 4.8 + 2;
 
     const vidaAdulta = doc.splitTextToSize(
-      `Proyección Transición Vida Adulta: ${
-        est.objetivos_transicion_vida_adulta || 'Desarrollo de hábitos sociolaborales y seguridad.'
+      `Proyección Transición Vida Adulta: ${est.objetivos_transicion_vida_adulta || 'Desarrollo de hábitos sociolaborales y seguridad.'
       }`,
       180
     );
@@ -3788,8 +4681,7 @@ class SgiApandiApplication {
     y += vidaAdulta.length * 4.8 + 2;
 
     const paecText = doc.splitTextToSize(
-      `Acuerdos con la Familia (PAEC): ${
-        est.acuerdos_familia || 'Comunicación permanente con el equipo multidisciplinario PIE.'
+      `Acuerdos con la Familia (PAEC): ${est.acuerdos_familia || 'Comunicación permanente con el equipo multidisciplinario PIE.'
       }`,
       180
     );
@@ -3833,15 +4725,19 @@ class SgiApandiApplication {
     if (!box) return;
 
     const cfg = this.getRoleConfig();
+    const visibleUsers = this.users.filter((u) => (u.rol_codigo || '').toUpperCase() !== 'DOCENTE');
 
-    if (this.users.length === 0) {
+    if (visibleUsers.length === 0) {
       box.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">Sin cuentas registradas.</div>`;
       return;
     }
 
-    box.innerHTML = this.users
-      .map(
-        (user) => `
+    box.innerHTML = visibleUsers
+      .map((user) => {
+        const uid = user.id_usuario || user.id;
+        const isActive = user.activo !== false && Number(user.activo ?? 1) !== 0;
+        const spec = user.specialty || user.especialidad || '';
+        return `
         <div class="flex flex-col justify-between gap-2 px-6 py-4 md:flex-row md:items-center hover:bg-slate-50/70 transition">
           <div class="flex items-center gap-3">
             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-xs font-bold text-teal-800">
@@ -3855,29 +4751,27 @@ class SgiApandiApplication {
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            ${user.specialty ? `<span class="text-xs text-slate-500">${user.specialty}</span>` : ''}
+            ${spec ? `<span class="text-xs text-slate-500">${spec}</span>` : ''}
             <span class="w-fit rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold uppercase text-teal-800">
               ${user.rol_codigo || user.role}
             </span>
             <span class="w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-              user.activo !== false
-                ? 'bg-emerald-100 text-emerald-800'
-                : 'bg-rose-100 text-rose-800'
+              isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
             }">
-              ${user.activo !== false ? 'Activa' : 'Suspendida'}
+              ${isActive ? 'Activa' : 'Suspendida'}
             </span>
             ${
               cfg.canManageUsers
-                ? `<button type="button" onclick="window.app.toggleUserStatus(${user.id})"
+                ? `<button type="button" onclick="window.app.toggleUserStatus(${uid})"
                     class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                    ${user.activo !== false ? 'Suspender' : 'Activar'}
+                    ${isActive ? 'Suspender' : 'Activar'}
                   </button>`
                 : ''
             }
           </div>
         </div>
-      `
-      )
+      `;
+      })
       .join('');
   }
 
@@ -3986,6 +4880,7 @@ class SgiApandiApplication {
 
       if (rolesGrid && data.roles) {
         rolesGrid.innerHTML = data.roles
+          .filter((r) => String(r.codigo || '').toUpperCase() !== 'DOCENTE')
           .map(
             (r) => `
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
@@ -4013,13 +4908,12 @@ class SgiApandiApplication {
               </td>
               <td class="p-3 font-mono font-bold text-teal-800">${l.modulo}</td>
               <td class="p-3">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                  l.accion === 'ALERTA_SOS'
-                    ? 'bg-red-100 text-red-800'
-                    : l.accion === 'ACTUALIZACION' || l.accion === 'ALTA_ESTUDIANTE'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-teal-100 text-teal-800'
-                }">${l.accion}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${l.accion === 'ALERTA_SOS'
+                ? 'bg-red-100 text-red-800'
+                : l.accion === 'ACTUALIZACION' || l.accion === 'ALTA_ESTUDIANTE'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-teal-100 text-teal-800'
+              }">${l.accion}</span>
               </td>
               <td class="p-3 text-slate-700">${l.detalle}</td>
               <td class="p-3 font-mono text-[11px] text-slate-500">${l.ip_origen}</td>
@@ -4036,7 +4930,15 @@ class SgiApandiApplication {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  window.app = new SgiApandiApplication();
-  window.app.bootAuthenticatedSession();
-});
+const bootApandiApp = () => {
+  if (!window.app) {
+    window.app = new SgiApandiApplication();
+    window.app.bootAuthenticatedSession();
+  }
+};
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', bootApandiApp);
+} else {
+  bootApandiApp();
+}

@@ -452,7 +452,7 @@ const INITIAL_JS_DB = {
   ]
 };
 
-window.APANDI_DEV_ACCOUNTS = INITIAL_JS_DB.users;
+window.APANDI_DEV_ACCOUNTS = INITIAL_JS_DB.users.filter((u) => u.rol_codigo !== 'DOCENTE');
 
 window.ApandiAPIClient = class ApandiAPIClient {
   constructor() {
@@ -1010,7 +1010,7 @@ window.ApandiAPIClient = class ApandiAPIClient {
     }
 
     if (route === 'pedagogico/pid' && method === 'POST') {
-      checkRoles(['DIRECTOR_UTP', 'DOCENTE'], 'Solo Docentes Titulares y Dirección/UTP están facultados para firmar el Leccionario PID con PIN Electrónico.');
+      checkRoles(['DIRECTOR_UTP', 'MONITOR', 'DOCENTE', 'ESPECIALISTA_PIE', 'ADMIN'], 'Solo Monitores de Taller y Dirección/UTP están facultados para firmar el Leccionario PID con PIN Electrónico.');
       if (String(body.pin_firma) !== '849206') {
         throw new Error('PIN de Firma Electrónica Simple inválido para su cuenta institucional.');
       }
@@ -1038,17 +1038,36 @@ window.ApandiAPIClient = class ApandiAPIClient {
     }
 
     if (route === 'pedagogico/asistencia' && method === 'POST') {
-      checkRoles(['DIRECTOR_UTP', 'DOCENTE', 'MONITOR', 'CONVIVENCIA'], 'Su perfil no tiene permisos para modificar la asistencia diaria.');
-      const idx = asistencias.findIndex((a) => Number(a.id_estudiante) === Number(body.id_estudiante));
-      const record = { id_estudiante: body.id_estudiante, id_taller: body.id_taller, estado: body.estado, fecha: new Date().toISOString().slice(0, 10) };
-      if (idx >= 0) asistencias[idx] = record;
-      else asistencias.push(record);
+      checkRoles(['DIRECTOR_UTP', 'DOCENTE', 'MONITOR', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'ADMIN'], 'Su perfil no tiene permisos para modificar la asistencia diaria.');
+      const items = Array.isArray(body.registros)
+        ? body.registros
+        : [{ id_estudiante: body.id_estudiante, id_taller: body.id_taller, estado: body.estado, observacion: body.observacion }];
+      let presCount = 0;
+      let ausCount = 0;
+      const today = new Date().toISOString().slice(0, 10);
+      items.forEach((item) => {
+        const idx = asistencias.findIndex((a) => Number(a.id_estudiante) === Number(item.id_estudiante));
+        const record = {
+          id_estudiante: Number(item.id_estudiante),
+          id_taller: Number(item.id_taller || 1),
+          estado: item.estado || 'PRESENTE',
+          observacion: item.observacion || '',
+          fecha: today
+        };
+        if (idx >= 0) asistencias[idx] = record;
+        else asistencias.push(record);
+        if (record.estado === 'AUSENTE') ausCount++;
+        else presCount++;
+      });
       this.setLocalStore('asistencias', asistencias);
-      return { ok: true, mensaje: `Asistencia (${body.estado}) actualizada y firmada en Libro Digital.` };
+      const msg = items.length > 1
+        ? `Nómina de asistencia guardada (${presCount} presentes, ${ausCount} ausentes).`
+        : `Asistencia (${items[0]?.estado || 'PRESENTE'}) actualizada en el Libro de Clases Digital.`;
+      return { ok: true, mensaje: msg, presentes: presCount, ausentes: ausCount };
     }
 
     if (route === 'pedagogico/evaluaciones' && method === 'POST') {
-      checkRoles(['DIRECTOR_UTP', 'DOCENTE', 'ESPECIALISTA_PIE'], 'Solo Docentes Titulares, Equipo PIE y UTP pueden registrar evaluaciones conceptuales.');
+      checkRoles(['DIRECTOR_UTP', 'MONITOR', 'DOCENTE', 'ESPECIALISTA_PIE', 'ADMIN'], 'Solo Monitores de Taller, Equipo PIE y UTP pueden registrar evaluaciones conceptuales.');
       const st = students.find((s) => Number(s.id_estudiante) === Number(body.id_estudiante)) || students[0];
       evaluaciones.unshift({
         id_evaluacion: Date.now(),
@@ -1141,9 +1160,12 @@ window.ApandiAPIClient = class ApandiAPIClient {
     if (route === 'paec/sos' && method === 'POST') {
       checkRoles(['DIRECTOR_UTP', 'DOCENTE', 'MONITOR', 'ESPECIALISTA_PIE', 'CONVIVENCIA', 'ADMIN'], 'El Botón SOS en Aula es de uso exclusivo para el personal del establecimiento.');
       const st = students.find((s) => Number(s.id_estudiante) === Number(body.id_estudiante)) || students[0];
+      const estName = (body.estudiante_manual && String(body.estudiante_manual).trim())
+        ? String(body.estudiante_manual).trim()
+        : `${st.nombres} ${st.apellidos}`;
       const alerta = {
         id_incidencia: Date.now(),
-        estudiante: `${st.nombres} ${st.apellidos}`,
+        estudiante: estName,
         ubicacion: body.ubicacion || st.sala_ubicacion || 'Pabellón Técnico - Sala T1',
         taller: st.taller_nombre || 'Taller Laboral',
         reportado_por: this.user?.nombre_completo || 'Docente en Aula',
@@ -1234,6 +1256,71 @@ window.ApandiAPIClient = class ApandiAPIClient {
     if (route === 'seguridad/auditoria' && method === 'GET') {
       checkRoles(['ADMIN', 'DIRECTOR_UTP', 'SOSTENEDOR'], 'Acceso a la Consola de Auditoría reservado para Administración, Dirección/UTP y Sostenedor.');
       return { ok: true, logs: logs, roles: INITIAL_JS_DB.roles, usuarios: users };
+    }
+
+    if (route === 'espacios') {
+      const defaultExtraSpaces = [
+        { id: 'esp-sensorial', sala: 'Sala de Regulación Sensorial PIE', detalle: 'Pabellón Central - Contención PAEC' },
+        { id: 'esp-patio', sala: 'Patio Central / Zona de Recreación', detalle: 'Área Exterior Institucional' },
+        { id: 'esp-comedor', sala: 'Comedor Institucional', detalle: 'Pabellón Sur - Alimentación JUNAEB' }
+      ];
+      const defaultReasons = [
+        'Sobrecarga sensorial auditiva por ruido de maquinaria o ambiente. Requiere traslado asistido a Sala Sensorial.',
+        'Frustración o bloqueo ante dificultad en actividad práctica de taller. Requiere mediación paso a paso.',
+        'Cambio imprevisto de rutina o transición de bloque sin anticipación visual.',
+        'Desregulación emocional en interacción grupal o conflicto con pares.',
+        'Malestar físico, fatiga o alteración de sueño reportada al ingreso.'
+      ];
+      let extraSpaces = this.getLocalStore('extra_spaces', defaultExtraSpaces);
+      let sosReasons = this.getLocalStore('sos_reasons', defaultReasons);
+      const talleresStore = this.getLocalStore('talleres', INITIAL_JS_DB.talleres);
+
+      if (method === 'POST') {
+        checkRoles(['ADMIN', 'SOSTENEDOR', 'DIRECTOR_UTP'], 'Solo Administración, Sostenedor o Dirección/UTP pueden configurar salas y espacios.');
+        const action = body.action || 'add_space';
+        if (action === 'add_space' && body.sala) {
+          extraSpaces.push({
+            id: 'esp-' + Date.now(),
+            sala: String(body.sala).trim(),
+            detalle: String(body.detalle || '').trim()
+          });
+          this.setLocalStore('extra_spaces', extraSpaces);
+        } else if (action === 'delete_space' && body.id) {
+          extraSpaces = extraSpaces.filter((s) => s.id !== body.id);
+          this.setLocalStore('extra_spaces', extraSpaces);
+        } else if (action === 'add_reason' && body.texto) {
+          sosReasons.push(String(body.texto).trim());
+          this.setLocalStore('sos_reasons', sosReasons);
+        } else if (action === 'delete_reason' && typeof body.index === 'number') {
+          sosReasons.splice(body.index, 1);
+          this.setLocalStore('sos_reasons', sosReasons);
+        }
+      }
+
+      const espacios = [
+        ...talleresStore.map((t) => ({
+          id: 'taller-' + t.id_taller,
+          id_taller: t.id_taller,
+          sala: t.sala_ubicacion,
+          detalle: t.nombre,
+          label: `${t.sala_ubicacion} (${t.nombre})`,
+          es_taller: true
+        })),
+        ...extraSpaces.map((sp) => ({
+          id: sp.id,
+          sala: sp.sala,
+          detalle: sp.detalle || '',
+          label: sp.detalle ? `${sp.sala} (${sp.detalle})` : sp.sala,
+          es_taller: false
+        }))
+      ];
+
+      return {
+        ok: true,
+        mensaje: 'Catálogo institucional de salas y alertas SOS actualizado.',
+        espacios,
+        gatillantes_sos: sosReasons
+      };
     }
 
     return { ok: true, horarios: INITIAL_JS_DB.horarios, notificaciones: notificaciones, clasesPid: clasesPid, evaluaciones: evaluaciones, asistencias: asistencias, bitacora: bitacora, logs: logs, roles: INITIAL_JS_DB.roles, documentos: docs, usuarios: users };
