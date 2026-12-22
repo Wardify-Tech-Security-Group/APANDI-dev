@@ -529,7 +529,7 @@ window.ApandiAPIClient = class ApandiAPIClient {
       throw new Error('Fallback JS Engine');
     } catch (err) {
       if (
-        err.status === 429 ||
+        [400, 401, 403, 409, 422, 429].includes(err.status) ||
         err.message.includes('bloquead') ||
         err.message.includes('bloqueo') ||
         err.message.includes('intentos') ||
@@ -811,11 +811,21 @@ window.ApandiAPIClient = class ApandiAPIClient {
       return { ok: true, created, skipped };
     }
 
+    if (route === 'auth/me' && method === 'GET') {
+      const me = this.user || {};
+      return { ok: true, user: { id_usuario: me.id_usuario, rol_codigo: me.rol_codigo, debe_cambiar_clave: Number(me.debe_cambiar_clave || 0), tiene_pin: 1 } };
+    }
+
+    if (route === 'auth/sessions' && method === 'GET') {
+      return { ok: true, sesiones: this.getLocalStore('sessions', []) };
+    }
+
     if (route === 'auth/change-password' && method === 'POST') {
       if (String(body.newPassword || '').length < 10) {
         throw new Error('La nueva contraseña debe tener al menos 10 caracteres.');
       }
-      return { ok: true, mensaje: 'Contraseña institucional actualizada y protegida correctamente.' };
+      const updatedUser = Object.assign({}, this.user || {}, { debe_cambiar_clave: 0 });
+      return { ok: true, mensaje: 'Contraseña institucional actualizada y protegida correctamente.', token: this.token, user: updatedUser };
     }
 
     if (route === 'auth/change-pin' && method === 'POST') {

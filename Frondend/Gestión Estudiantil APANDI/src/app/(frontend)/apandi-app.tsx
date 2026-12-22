@@ -41,6 +41,7 @@ import {
   saveDocumentAction,
   saveStudentAction,
 } from './actions'
+import { SecurityModal } from './security-modal'
 import { formatRut, isValidRut, normalizeRut } from '@/lib/rut'
 
 type AnyRecord = Record<string, any>
@@ -48,7 +49,14 @@ type InitialState =
   | { authenticated: false; needsSetup: boolean }
   | {
       authenticated: true
-      currentUser: { id: string; name: string; username: string; email: string; role: string }
+      currentUser: {
+        id: string
+        name: string
+        username: string
+        email: string
+        role: string
+        debe_cambiar_clave?: boolean
+      }
       students: AnyRecord[]
       documents: AnyRecord[]
       users: AnyRecord[]
@@ -411,6 +419,9 @@ function ApandiShell({ initial }: { initial: Extract<InitialState, { authenticat
     student?: AnyRecord
   } | null>(null)
   const [pending, startTransition] = useTransition()
+  const [currentUserState, setCurrentUserState] = useState(initial.currentUser)
+  const [securityModalOpen, setSecurityModalOpen] = useState(false)
+  const forcePasswordChange = Boolean(currentUserState.debe_cambiar_clave)
   const templates = initial.templates.length
     ? initial.templates.map((template) => {
         const presentation =
@@ -432,6 +443,7 @@ function ApandiShell({ initial }: { initial: Extract<InitialState, { authenticat
   }
 
   function navigate(id: string) {
+    if (forcePasswordChange) return
     setActive(id)
     setMobileOpen(false)
   }
@@ -526,10 +538,18 @@ function ApandiShell({ initial }: { initial: Extract<InitialState, { authenticat
               <Bell size={19} />
               <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-amber-500" />
             </button>
-            <div className="hidden items-center gap-2 pl-2 sm:flex">
-              <CircleUserRound className="text-teal-700" size={28} />
-              <ChevronDown size={15} className="text-slate-400" />
-            </div>
+            <button
+              type="button"
+              onClick={() => setSecurityModalOpen(true)}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-slate-700 transition hover:bg-slate-50"
+              title="Seguridad y Credenciales"
+            >
+              <CircleUserRound className="text-teal-700" size={20} />
+              <span className="hidden text-xs font-semibold sm:inline">
+                {currentUserState.name.split(' ')[0]}
+              </span>
+              <ChevronDown size={14} className="text-slate-400" />
+            </button>
           </div>
         </header>
         <main className="p-5 md:p-8">
@@ -569,7 +589,12 @@ function ApandiShell({ initial }: { initial: Extract<InitialState, { authenticat
             />
           )}
           {active === 'users' && manager && <UsersView users={initial.users} />}
-          {active === 'settings' && <SettingsView user={initial.currentUser} />}
+          {active === 'settings' && (
+            <SettingsView
+              user={currentUserState}
+              onOpenSecurity={() => setSecurityModalOpen(true)}
+            />
+          )}
         </main>
       </div>
       {studentModal && (
@@ -595,6 +620,18 @@ function ApandiShell({ initial }: { initial: Extract<InitialState, { authenticat
           }}
         />
       )}
+      <SecurityModal
+        isOpen={securityModalOpen || forcePasswordChange}
+        forcedChange={forcePasswordChange}
+        onClose={() => {
+          if (!forcePasswordChange) setSecurityModalOpen(false)
+        }}
+        onPasswordChanged={() => {
+          setCurrentUserState((prev) => ({ ...prev, debe_cambiar_clave: false }))
+          setSecurityModalOpen(false)
+          router.refresh()
+        }}
+      />
     </div>
   )
 }
@@ -1931,7 +1968,13 @@ function UsersView({ users }: { users: AnyRecord[] }) {
   )
 }
 
-function SettingsView({ user }: { user: AnyRecord }) {
+function SettingsView({
+  user,
+  onOpenSecurity,
+}: {
+  user: AnyRecord
+  onOpenSecurity?: () => void
+}) {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
@@ -1943,6 +1986,8 @@ function SettingsView({ user }: { user: AnyRecord }) {
           icon={ShieldCheck}
           title="Seguridad de la cuenta"
           text={`Sesión protegida por 8 horas. Perfil actual: ${user.role}.`}
+          actionLabel="Gestionar credenciales"
+          onAction={onOpenSecurity}
         />
         <SettingCard
           icon={Database}
@@ -1964,14 +2009,27 @@ function SettingsView({ user }: { user: AnyRecord }) {
   )
 }
 
-function SettingCard({ icon: Icon, title, text }: AnyRecord) {
+function SettingCard({ icon: Icon, title, text, actionLabel, onAction }: AnyRecord) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="mb-4 w-fit rounded-xl bg-teal-50 p-2.5 text-teal-700">
-        <Icon size={21} />
+    <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
+      <div>
+        <div className="mb-4 w-fit rounded-xl bg-teal-50 p-2.5 text-teal-700">
+          <Icon size={21} />
+        </div>
+        <h3 className="font-semibold">{title}</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
       </div>
-      <h3 className="font-semibold">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
+      {actionLabel && onAction && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <button
+            type="button"
+            onClick={onAction}
+            className="flex items-center gap-1.5 text-xs font-semibold text-teal-700 transition hover:text-teal-900"
+          >
+            {actionLabel} &rarr;
+          </button>
+        </div>
+      )}
     </div>
   )
 }

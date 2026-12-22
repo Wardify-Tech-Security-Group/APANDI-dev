@@ -4,6 +4,8 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 import { clearAppSession, getCurrentUser, setAppSession } from '@/lib/app-auth'
 import { formatRut, isValidRut } from '@/lib/rut'
+import crypto from 'crypto'
+import { headers } from 'next/headers'
 
 type Result<T = undefined> =
   | { ok: true; data?: T }
@@ -89,6 +91,30 @@ export async function loginAction(input: {
     if (!result.token || !result.user || result.user.active === false)
       return { ok: false, error: 'La cuenta está inactiva.' }
     await setAppSession(result.token, result.exp)
+
+    const reqHeaders = await headers()
+    const userAgent = reqHeaders.get('user-agent') || 'Navegador Web'
+    const ip =
+      reqHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      reqHeaders.get('x-real-ip') ||
+      '127.0.0.1'
+
+    await payload.create({
+      collection: 'audit-logs',
+      data: {
+        action: 'inicio-sesion',
+        entity: 'users',
+        entityId: String(result.user.id),
+        actor: result.user.id,
+        details: {
+          userAgent,
+          ip,
+          fecha: new Date().toISOString(),
+        },
+      },
+      overrideAccess: true,
+    })
+
     return { ok: true }
   } catch {
     return { ok: false, error: 'Credenciales incorrectas o cuenta temporalmente bloqueada.' }
@@ -355,6 +381,153 @@ export async function createUserAction(input: {
     return {
       ok: false,
       error: 'No fue posible crear la cuenta. El usuario o correo puede estar en uso.',
+    }
+  }
+}
+
+export async function changePasswordAction(input: {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}): Promise<Result> {
+  try {
+    const user = await requireUser()
+    const currentPassword = text(input.currentPassword, 200)
+    const newPassword = text(input.newPassword, 200)
+    const confirmPassword = text(input.confirmPassword, 200)
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return { ok: false, error: 'Debe completar todos los campos de contraseña.' }
+    }
+    if (newPassword.length < 10) {
+      return { ok: false, error: 'La nueva contraseña debe tener al menos 10 caracteres.' }
+    }
+    if (newPassword !== confirmPassword) {
+      return { ok: false, error: 'La confirmación de la contraseña no coincide.' }
+    }
+    if (newPassword === currentPassword) {
+      return { ok: false, error: 'La nueva contraseña no puede ser igual a la actual.' }
+    }
+
+    const payload = await getPayload({ config })
+    try {
+      await payload.login({
+        collection: 'users',
+        data: { email: user.email, password: currentPassword },
+      })
+    } catch {
+      return { ok: false, error: 'La contraseña actual ingresada es incorrecta.' }
+    }
+
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        password: newPassword,
+        debe_cambiar_clave: false,
+      } as Record<string, unknown>,
+      overrideAccess: true,
+    })
+
+    await audit('cambio-contraseña', 'users', user.id, { debe_cambiar_clave: false })
+    return { ok: true }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'No fue posible cambiar la contraseña.',
+    }
+  }
+}
+
+export async function changePinAction(input: {
+  currentPassword: string
+  pin: string
+}): Promise<Result> {
+  try {
+    const user = await requireUser()
+    const currentPassword = text(input.currentPassword, 200)
+    const pin = text(input.pin, 6)
+
+    if (!currentPassword) {
+      return { ok: false, error: 'Debe ingresar su contraseña actual para confirmar el PIN.' }
+    }
+    if (!/^\d{6}$/.test(pin)) {
+      return { ok: false, error: 'El PIN de seguridad debe contener estrictamente 6 dígitos numéricos.' }
+    }
+
+    const payload = await getPayload({ config })
+    try {
+      await payload.login({
+        collection: 'users',
+        data: { email: user.email, password: currentPassword },
+      })
+    } catch {
+      return { ok: false, error: 'La contraseña actual ingresada es incorrecta.' }
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex')
+    const hash = crypto.scryptSync(pin, salt, 64).toString('hex')
+
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        pin_hash: `${salt}:${hash}`,
+      } as Record<string, unknown>,
+      overrideAccess: true,
+    })
+
+    await audit('actualizar-pin', 'users', user.id)
+    return { ok: true }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'No fue posible actualizar el PIN.',
+    }
+  }
+}
+
+export type SessionHistoryItem = {
+  id: string
+  fecha: string
+  ip: string
+  dispositivo: string
+  accion: string
+}
+
+export async function getSessionHistoryAction(): Promise<Result<SessionHistoryItem[]>> {
+  try {
+    const user = await requireUser()
+    const payload = await getPayload({ config })
+
+    const logs = await payload.find({
+      collection: 'audit-logs',
+      where: {
+        actor: { equals: user.id },
+      },
+      sort: '-createdAt',
+      limit: 10,
+      overrideAccess: true,
+    })
+
+    const items: SessionHistoryItem[] = logs.docs.map((doc) => {
+      const record = doc as unknown as Record<string, unknown>
+      const details = (record.details as Record<string, unknown>) || {}
+      return {
+        id: String(record.id),
+        fecha: String(record.createdAt || details.fecha || new Date().toISOString()),
+        ip: String(details.ip || '127.0.0.1'),
+        dispositivo: String(details.userAgent || 'Navegador Web'),
+        accion: record.action === 'inicio-sesion' ? 'Inicio de sesión' : String(record.action),
+      }
+    })
+
+    return { ok: true, data: items }
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : 'No fue posible obtener el historial de sesiones.',
     }
   }
 }
