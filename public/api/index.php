@@ -13,6 +13,20 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 
+ini_set('display_errors', '0');
+set_exception_handler(function (Throwable $e): void {
+    error_log('APANDI API uncaught exception: ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode([
+        'ok' => false,
+        'error' => 'Error interno del servidor.'
+    ]);
+    exit;
+});
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
@@ -281,69 +295,88 @@ require_once __DIR__ . '/normativa_routes.php';
 
 // Sembrar registros clínicos encriptados con AES-256-GCM real si están vacíos
 function ensureEncryptedClinicalSeed(PDO $pdo, string $aesHexKey): void {
-    $count = (int)$pdo->query("SELECT COUNT(*) FROM apx_med_dossier_clinico_enc")->fetchColumn();
-    if ($count === 0) {
-        $stmt = $pdo->prepare("
-            INSERT INTO apx_med_dossier_clinico_enc 
-            (id_estudiante, diagnostico_principal_enc, anamnesis_enc, datos_medicos_json, sistema_salud, centro_salud_derivacion, autoriza_administracion_medicamento, actualizado_por)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-        $stmt->execute([
-            1,
-            encryptAES256('Trastorno del Espectro Autista (TEA Nivel 2) concomitante con Discapacidad Intelectual Moderada.', $aesHexKey),
-            encryptAES256('Parto a término sin complicaciones. Diagnóstico temprano a los 3 años. Hipersensibilidad auditiva a motores industriales de alta frecuencia. Excelente memoria visual y adherencia a secuencias pictográficas ARASAAC.', $aesHexKey),
-            json_encode([
-                'medicamentos' => [
-                    ['nombre' => 'Risperidona', 'dosis' => '1 mg', 'horario' => '08:00 y 20:00 hrs', 'en_colegio' => false],
-                    ['nombre' => 'Melatonina', 'dosis' => '3 mg', 'horario' => '21:30 hrs', 'en_colegio' => false]
-                ],
-                'alergias' => ['Penicilina', 'Polvo textil sintético en alta concentración'],
-                'perfil_sensorial' => 'Hipersensibilidad auditiva (requiere protectores SNR 28dB en taller); buscador propioceptivo.',
-                'contacto_medico' => 'Dr. Andrés Molina - Neurólogo CRS Maipú / COSAM'
-            ], JSON_UNESCAPED_UNICODE),
-            'FONASA',
-            'CRS Maipú / COSAM',
-            1,
-            5
-        ]);
-        $stmt->execute([
-            2,
-            encryptAES256('Discapacidad Intelectual Leve (CI 64 WISC-V). Alta competencia adaptativa y motriz fina en taller laboral.', $aesHexKey),
-            encryptAES256('Desarrollo motor acorde a su edad cronológica. Escolaridad previa en escuela especial con tránsito exitoso a nivel laboral.', $aesHexKey),
-            json_encode([
-                'medicamentos' => [],
-                'alergias' => ['Ninguna conocida'],
-                'perfil_sensorial' => 'Normotípico, buena tolerancia a estímulos de taller.',
-                'contacto_medico' => 'Control sano anual CESFAM Norman Voullieme Cerrillos'
-            ], JSON_UNESCAPED_UNICODE),
-            'FONASA',
-            'CESFAM Cerrillos',
-            0,
-            5
-        ]);
-    }
+    try {
+        $existingIds = $pdo->query("SELECT id_estudiante FROM apx_acad_expedientes_alumnos WHERE id_estudiante IN (1, 2)")->fetchAll(PDO::FETCH_COLUMN);
+        $existingIds = array_map('intval', $existingIds);
 
-    $countPaec = (int)$pdo->query("SELECT COUNT(*) FROM apx_conv_protocolos_paec_enc")->fetchColumn();
-    if ($countPaec === 0) {
-        $stmtPaec = $pdo->prepare("
-            INSERT INTO apx_conv_protocolos_paec_enc
-            (id_estudiante, id_profesional_sos, id_profesional_suplente, gatillantes_dec_enc, senales_previas_enc, estrategias_contencion_enc, acuerdos_familia)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ");
-        $stmtPaec->execute([
-            1, 5, 7,
-            encryptAES256('1. Ruido súbito de máquinas overlock o timbres prolongados. 2. Cambios abruptos de actividad sin anticipación pictográfica. 3. Frustración cuando se corta el hilo de costura.', $aesHexKey),
-            encryptAES256('Se cubre los oídos con ambas manos, balanceo corporal (rocking), verbalización repetitiva y aumento del tono de voz.', $aesHexKey),
-            encryptAES256('ETAPA 1 (Prevención): Entregar protectores auditivos y ofrecer tarjeta de pausa activa. ETAPA 2 (Moderada): Disminuir exigencia, guiar con voz suave a rincón de calma. ETAPA 3 (Severa / SOS): Activar Botón SOS en Aula para acompañamiento de Psicóloga Camila Vargas a Sala Sensorial.', $aesHexKey),
-            'La familia se compromete a informar al ingreso si Matías tuvo alteraciones del sueño la noche anterior y enviar sus protectores auditivos diariamente.'
-        ]);
-        $stmtPaec->execute([
-            2, 5, 3,
-            encryptAES256('Presión por tiempos de entrega o correcciones frente al grupo completo.', $aesHexKey),
-            encryptAES256('Silencio prolongado, aislamiento en su estación de costura y bloqueo motor leve.', $aesHexKey),
-            encryptAES256('Validar su emoción en privado, fraccionar la tarea de confección en 2 pasos cortos y reforzar positivamente sus avances.', $aesHexKey),
-            'Apoderado reforzará en casa la tolerancia a la frustración y asistirá a reuniones bimensuales con el equipo PIE.'
-        ]);
+        if (empty($existingIds)) {
+            return;
+        }
+
+        $count = (int)$pdo->query("SELECT COUNT(*) FROM apx_med_dossier_clinico_enc")->fetchColumn();
+        if ($count === 0) {
+            $stmt = $pdo->prepare("
+                INSERT IGNORE INTO apx_med_dossier_clinico_enc 
+                (id_estudiante, diagnostico_principal_enc, anamnesis_enc, datos_medicos_json, sistema_salud, centro_salud_derivacion, autoriza_administracion_medicamento, actualizado_por)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            if (in_array(1, $existingIds, true)) {
+                $stmt->execute([
+                    1,
+                    encryptAES256('Trastorno del Espectro Autista (TEA Nivel 2) concomitante con Discapacidad Intelectual Moderada.', $aesHexKey),
+                    encryptAES256('Parto a término sin complicaciones. Diagnóstico temprano a los 3 años. Hipersensibilidad auditiva a motores industriales de alta frecuencia. Excelente memoria visual y adherencia a secuencias pictográficas ARASAAC.', $aesHexKey),
+                    json_encode([
+                        'medicamentos' => [
+                            ['nombre' => 'Risperidona', 'dosis' => '1 mg', 'horario' => '08:00 y 20:00 hrs', 'en_colegio' => false],
+                            ['nombre' => 'Melatonina', 'dosis' => '3 mg', 'horario' => '21:30 hrs', 'en_colegio' => false]
+                        ],
+                        'alergias' => ['Penicilina', 'Polvo textil sintético en alta concentración'],
+                        'perfil_sensorial' => 'Hipersensibilidad auditiva (requiere protectores SNR 28dB en taller); buscador propioceptivo.',
+                        'contacto_medico' => 'Dr. Andrés Molina - Neurólogo CRS Maipú / COSAM'
+                    ], JSON_UNESCAPED_UNICODE),
+                    'FONASA',
+                    'CRS Maipú / COSAM',
+                    1,
+                    5
+                ]);
+            }
+            if (in_array(2, $existingIds, true)) {
+                $stmt->execute([
+                    2,
+                    encryptAES256('Discapacidad Intelectual Leve (CI 64 WISC-V). Alta competencia adaptativa y motriz fina en taller laboral.', $aesHexKey),
+                    encryptAES256('Desarrollo motor acorde a su edad cronológica. Escolaridad previa en escuela especial con tránsito exitoso a nivel laboral.', $aesHexKey),
+                    json_encode([
+                        'medicamentos' => [],
+                        'alergias' => ['Ninguna conocida'],
+                        'perfil_sensorial' => 'Normotípico, buena tolerancia a estímulos de taller.',
+                        'contacto_medico' => 'Control sano anual CESFAM Norman Voullieme Cerrillos'
+                    ], JSON_UNESCAPED_UNICODE),
+                    'FONASA',
+                    'CESFAM Cerrillos',
+                    0,
+                    5
+                ]);
+            }
+        }
+
+        $countPaec = (int)$pdo->query("SELECT COUNT(*) FROM apx_conv_protocolos_paec_enc")->fetchColumn();
+        if ($countPaec === 0) {
+            $stmtPaec = $pdo->prepare("
+                INSERT IGNORE INTO apx_conv_protocolos_paec_enc
+                (id_estudiante, id_profesional_sos, id_profesional_suplente, gatillantes_dec_enc, senales_previas_enc, estrategias_contencion_enc, acuerdos_familia)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ");
+            if (in_array(1, $existingIds, true)) {
+                $stmtPaec->execute([
+                    1, 5, 7,
+                    encryptAES256('1. Ruido súbito de máquinas overlock o timbres prolongados. 2. Cambios abruptos de actividad sin anticipación pictográfica. 3. Frustración cuando se corta el hilo de costura.', $aesHexKey),
+                    encryptAES256('Se cubre los oídos con ambas manos, balanceo corporal (rocking), verbalización repetitiva y aumento del tono de voz.', $aesHexKey),
+                    encryptAES256('ETAPA 1 (Prevención): Entregar protectores auditivos y ofrecer tarjeta de pausa activa. ETAPA 2 (Moderada): Disminuir exigencia, guiar con voz suave a rincón de calma. ETAPA 3 (Severa / SOS): Activar Botón SOS en Aula para acompañamiento de Psicóloga Camila Vargas a Sala Sensorial.', $aesHexKey),
+                    'La familia se compromete a informar al ingreso si Matías tuvo alteraciones del sueño la noche anterior y enviar sus protectores auditivos diariamente.'
+                ]);
+            }
+            if (in_array(2, $existingIds, true)) {
+                $stmtPaec->execute([
+                    2, 5, 3,
+                    encryptAES256('Presión por tiempos de entrega o correcciones frente al grupo completo.', $aesHexKey),
+                    encryptAES256('Silencio prolongado, aislamiento en su estación de costura y bloqueo motor leve.', $aesHexKey),
+                    encryptAES256('Validar su emoción en privado, fraccionar la tarea de confección en 2 pasos cortos y reforzar positivamente sus avances.', $aesHexKey),
+                    'Apoderado reforzará en casa la tolerancia a la frustración y asistirá a reuniones bimensuales con el equipo PIE.'
+                ]);
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('ensureEncryptedClinicalSeed: ' . $e->getMessage());
     }
 }
 

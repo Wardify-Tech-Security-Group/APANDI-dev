@@ -1065,7 +1065,7 @@ INSERT INTO
     )
 VALUES (
         3,
-        CURDATE (),
+        CURDATE(),
         '08:04:12',
         NULL,
         -37.0942000,
@@ -1076,7 +1076,7 @@ VALUES (
     ),
     (
         4,
-        CURDATE (),
+        CURDATE(),
         '08:10:45',
         NULL,
         -37.0942400,
@@ -1087,7 +1087,7 @@ VALUES (
     ),
     (
         5,
-        CURDATE (),
+        CURDATE(),
         '08:00:05',
         NULL,
         -37.0941800,
@@ -1540,7 +1540,7 @@ VALUES (
         3,
         2,
         14,
-        CURDATE (),
+        CURDATE(),
         'Unidad 3: Confección de Pecheras de Trabajo y Seguridad en Taller',
         'OA Laboral 04: Ejecutar procesos de trazado, corte y unión textil aplicando normas de prevención de riesgos e higiene.',
         'GRUPO A (Mayor Funcionalidad): Trazan molde de pechera sobre tela gabardina, cortan con tijera sastre y realizan costura recta de bastilla en máquina industrial.',
@@ -1560,7 +1560,7 @@ VALUES (
         3,
         2,
         14,
-        DATE_SUB (CURDATE (), INTERVAL 2 DAY),
+        DATE_SUB(CURDATE(), INTERVAL 2 DAY),
         'Unidad 3: Preparación de Estaciones de Costura y Reconocimiento de EPP',
         'OA Laboral 02: Identificar y utilizar elementos de protección personal y herramientas manuales según estándares del oficio.',
         'GRUPO A (Mayor Funcionalidad): Enhebran máquina recta de forma autónoma, regulan tensión básica y confeccionan muestra de costura en retazo.',
@@ -1568,11 +1568,11 @@ VALUES (
         'Tablero visual de seguridad, guía de enhebrado por colores y temporizador visual Time Timer.',
         1,
         '8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4',
-        DATE_SUB (NOW(), INTERVAL 2 DAY),
+        DATE_SUB(NOW(), INTERVAL 2 DAY),
         'APROBADO',
         'Visado conforme por UTP.',
         2,
-        DATE_SUB (NOW(), INTERVAL 2 DAY)
+        DATE_SUB(NOW(), INTERVAL 2 DAY)
     );
 
 INSERT INTO
@@ -1592,7 +1592,7 @@ VALUES (
         1,
         1,
         1,
-        CURDATE (),
+        CURDATE(),
         'PRESENTE',
         'Ingresa tranquilo con sus audífonos reductores de ruido.',
         3,
@@ -1603,7 +1603,7 @@ VALUES (
         1,
         1,
         1,
-        CURDATE (),
+        CURDATE(),
         'PRESENTE',
         'Excelente disposición al trabajo en máquina recta industrial.',
         3,
@@ -1614,7 +1614,7 @@ VALUES (
         1,
         1,
         1,
-        CURDATE (),
+        CURDATE(),
         'AUSENTE',
         '3ra inasistencia consecutiva. Se notificó automáticamente a UTP.',
         3,
@@ -1625,7 +1625,7 @@ VALUES (
         2,
         1,
         1,
-        CURDATE (),
+        CURDATE(),
         'PRESENTE',
         'Participa activamente en taller de panadería.',
         3,
@@ -1636,7 +1636,7 @@ VALUES (
         3,
         1,
         1,
-        CURDATE (),
+        CURDATE(),
         'PRESENTE',
         'Asistencia en práctica laboral dual.',
         3,
@@ -1674,7 +1674,7 @@ VALUES (
         'LOGRADO',
         'Utiliza su delantal de mezclilla y protectores auditivos de forma autónoma al iniciar la jornada.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         1,
@@ -1690,7 +1690,7 @@ VALUES (
         'EN_DESARROLLO',
         'Logra fijar 3 de los 4 bordes utilizando clips ergonómicos con mediación verbal mínima.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         1,
@@ -1706,7 +1706,7 @@ VALUES (
         'LOGRADO',
         'Entrega tarjeta pictográfica de pausa activa antes de presentar frustración.',
         5,
-        CURDATE ()
+        CURDATE()
     ),
     (
         2,
@@ -1722,7 +1722,7 @@ VALUES (
         'LOGRADO',
         'Costura prolija y cumplimiento de estándares de control de calidad.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         2,
@@ -1738,7 +1738,7 @@ VALUES (
         'LOGRADO',
         'Excelente liderazgo positivo, empatía y apoyo colaborativo hacia compañeros del Grupo B.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         3,
@@ -1754,7 +1754,7 @@ VALUES (
         'EN_DESARROLLO',
         'Buen manejo técnico, requiere reforzar continuidad de asistencia.',
         4,
-        CURDATE ()
+        CURDATE()
     ),
     (
         4,
@@ -1770,7 +1770,7 @@ VALUES (
         'LOGRADO',
         'Sigue la receta pictográfica de principio a fin con entusiasmo.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         6,
@@ -1786,7 +1786,7 @@ VALUES (
         'EN_DESARROLLO',
         'Comprende conteo hasta 100 y asociación número-cantidad con apoyos visuales DUA.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         7,
@@ -1802,7 +1802,7 @@ VALUES (
         'LOGRADO',
         'Alta iniciativa en organización solidaria de curso combinado y mediación entre pares.',
         5,
-        CURDATE ()
+        CURDATE()
     ),
     (
         8,
@@ -1818,7 +1818,7 @@ VALUES (
         'LOGRADO',
         'Aplica estrategias cognitivas funcionales para instrucciones de autonomía comunitaria.',
         3,
-        CURDATE ()
+        CURDATE()
     );
 
 INSERT INTO
@@ -1854,7 +1854,7 @@ VALUES (
         1,
         'Desempeño autónomo con rúbrica adaptada.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         2,
@@ -1871,7 +1871,7 @@ VALUES (
         1,
         'Colaboración permanente con Grupo B.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         2,
@@ -1888,7 +1888,7 @@ VALUES (
         1,
         'Usa cinta métrica codificada por color (PACI Acceso).',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         6,
@@ -1905,7 +1905,7 @@ VALUES (
         1,
         'Evaluación diferenciada con pictogramas ARASAAC (Decreto 83).',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         6,
@@ -1922,7 +1922,7 @@ VALUES (
         1,
         'Requiere anticipación y modelado paso a paso.',
         5,
-        CURDATE ()
+        CURDATE()
     ),
     (
         6,
@@ -1939,7 +1939,7 @@ VALUES (
         1,
         'Excelente vínculo afectivo con su grupo curso.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         7,
@@ -1956,7 +1956,7 @@ VALUES (
         1,
         'Adecuación curricular PACI Decreto 83.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         7,
@@ -1973,7 +1973,7 @@ VALUES (
         1,
         'Participación destacada en huerto solidario de Lota.',
         5,
-        CURDATE ()
+        CURDATE()
     ),
     (
         7,
@@ -1990,7 +1990,7 @@ VALUES (
         1,
         'Resolución autónoma de secuencias complejas.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         8,
@@ -2007,7 +2007,7 @@ VALUES (
         1,
         'Adecuación curricular significativa Decreto 83 / PIE.',
         3,
-        CURDATE ()
+        CURDATE()
     ),
     (
         8,
@@ -2024,7 +2024,7 @@ VALUES (
         1,
         'Excelente transferencia a vida cotidiana.',
         5,
-        CURDATE ()
+        CURDATE()
     ),
     (
         8,
@@ -2041,7 +2041,7 @@ VALUES (
         1,
         'Tutora par en actividades del curso combinado.',
         3,
-        CURDATE ()
+        CURDATE()
     );
 
 INSERT INTO
@@ -2153,7 +2153,7 @@ VALUES (
         2,
         2,
         'a1d83b87e170f2026c01a94b72e9f8831234abcd5678ef901234567890abcdef',
-        CURDATE ()
+        CURDATE()
     );
 
 INSERT INTO
@@ -2187,7 +2187,7 @@ VALUES (
         'CERTIFICACIÓN NORMATIVA: Se deja constancia explícita que el presente estado de aprobación/promoción se otorga tomando Adecuación Curricular por Acta conforme al Decreto Exento N° 83/2015 (MINEDUC) en base al Programa de Integración Escolar (PIE) y su respectivo Plan de Adecuación Curricular Individual (PACI), en el marco de Educación Especial para Discapacidad Intelectual del Decreto Exento N° 87/1990 y Decreto N° 170/2009, conservando su nivel educativo individual (6° Básico) dentro del Curso Combinado de 1° a 8° Básico del Centro de Capacitación Laboral.',
         '{"establecimiento":"Centro de Capacitación Laboral","comuna":"Lota","region":"Biobío","codigo_acta":"ACTA-D83-2026-001","respaldo_pie":"RES-PIE-LOTA-2026-014","evaluaciones_incluidas":["CUANTITATIVA","VOCACION_SOCIAL","COGNITIVO_FUNCIONAL"]}',
         2,
-        CURDATE ()
+        CURDATE()
     );
 
 INSERT INTO
